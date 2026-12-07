@@ -1,0 +1,31 @@
+[project]
+name = "popcat-studio"
+version = "1.0.0"
+description = "Multi-agent skill and Catppuccin Mocha TUI for producing animated Popcat YouTube Shorts"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "53gf4u1t" }]
+keywords = ["youtube-shorts", "remotion", "ai-agents", "agent-skills", "tui", "catppuccin"]
+dependencies = [
+    "textual>=1.0.0",
+    "rich>=13.9.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/53gf4u1t/popcat-studio"
+Repository = "https://github.com/53gf4u1t/popcat-studio"
+Issues = "https://github.com/53gf4u1t/popcat-studio/issues"
+
+[project.scripts]
+export = "popcat_cli.export:main"
+popcat-export = "popcat_cli.export:main"
+popcat-validate = "popcat_cli.validate:main"
+popcat-topics = "popcat_cli.topics:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["popcat_cli"]

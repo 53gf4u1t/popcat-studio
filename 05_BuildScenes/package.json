@@ -1,0 +1,40 @@
+{
+  "name": "popcat-studio-renderer",
+  "version": "1.0.0",
+  "description": "Remotion 1080x1920 @ 60fps scene renderer and Popcat animation primitives for Popcat Studio",
+  "main": "index.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": ["remotion", "youtube-shorts", "popcat", "animation"],
+  "author": "53gf4u1t",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@remotion/animated-emoji": "^4.0.541",
+    "@remotion/animation-utils": "^4.0.541",
+    "@remotion/cli": "4.0.541",
+    "@remotion/gif": "^4.0.541",
+    "@remotion/google-fonts": "^4.0.541",
+    "@remotion/layout-utils": "^4.0.541",
+    "@remotion/lottie": "^4.0.541",
+    "@remotion/media-utils": "^4.0.541",
+    "@remotion/motion-blur": "^4.0.541",
+    "@remotion/noise": "^4.0.541",
+    "@remotion/paths": "^4.0.541",
+    "@remotion/renderer": "4.0.541",
+    "@remotion/rounded-text-box": "^4.0.541",
+    "@remotion/sfx": "^4.0.541",
+    "@remotion/shapes": "^4.0.541",
+    "@remotion/transitions": "^4.0.541",
+    "katex": "0.19.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.541"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

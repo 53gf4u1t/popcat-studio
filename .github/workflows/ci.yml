@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-and-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Compile-check all pipeline scripts
+        run: |
+          python3 -m py_compile \
+            validate_step_output.py \
+            01_ChooseTopic/list_past_topics.py \
+            04_VoiceAndTiming/synthesize_voiceover.py \
+            04_VoiceAndTiming/verify_timing.py \
+            05_BuildScenes/assemble_episode.py \
+            05_BuildScenes/render_scene_frames.py \
+            06_VisualQA/render_continuity_strip.py \
+            07_RenderFinal/render_final.py \
+            08_UploadToYouTube/upload_to_youtube.py \
+            08_UploadToYouTube/export.py
+      - name: Verify no hardcoded user home paths
+        run: |
+          if grep -rn --exclude-dir=.git --exclude-dir=.venv --exclude-dir=node_modules --exclude-dir=__pycache__ -E "/Users/[a-zA-Z0-9._-]+/" .; then
+            echo "Found hardcoded macOS user path!"
+            exit 1
+          fi
+      - name: Smoke-test root CLI entrypoints
+        run: |
+          uv run popcat-export --list
+          uv run popcat-topics
+
+  remotion-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install and typecheck 05_BuildScenes
+        working-directory: 05_BuildScenes
+        run: |
+          bun install --frozen-lockfile || bun install
+          bun run typecheck

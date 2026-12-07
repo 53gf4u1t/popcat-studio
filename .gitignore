@@ -1,0 +1,27 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Node / Bun / Remotion
+node_modules/
+05_BuildScenes/src/active_episode/
+05_BuildScenes/src/scenes_bridge/
+05_BuildScenes/public/voiceover.wav
+
+# Episode outputs & media
+Results/
+*.mp4
+*.mov
+*.wav
+!05_BuildScenes/public/bgm/*.wav
+!05_BuildScenes/public/sfx/*.wav
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
