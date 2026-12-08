@@ -502,7 +502,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         "platform": f"{platform.system()} {platform.machine()}",
         "skillDir": str(REPO_ROOT),
         "resultsDir": str(results_dir),
-        "ttsBackend": "qwen3-mlx (Apple Silicon)" if is_apple_silicon else "edge-tts + faster-whisper (cross-platform)",
+        "ttsBackend": (
+            "qwen3-mlx (Qwen3-TTS 1.7B CustomVoice, Apple Silicon)"
+            if is_apple_silicon
+            else "qwen3-torch (Qwen3-TTS 1.7B CustomVoice, CUDA/CPU; edge-tts fallback)"
+        ),
         "clipboard": clip[0] if clip else None,
         "tools": {k: bool(v) for k, v in tools.items()},
         "toolPaths": tools,
@@ -587,7 +591,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_voice = sub.add_parser("voice", help="Run Step 04 voiceover synthesis + 60fps Whisper verification")
     p_voice.add_argument("episode_dir", help="Path to Results/<video_id>")
-    p_voice.add_argument("--engine", choices=["auto", "qwen3-mlx", "edge-tts"], default="auto")
+    p_voice.add_argument("--engine", choices=["auto", "qwen3-mlx", "qwen3-torch", "edge-tts"], default="auto")
     p_voice.add_argument("--voice", default=None, help="Override speaker/voice ID")
     p_voice.add_argument("--only-beats", default=None, help="Comma-separated beat indices to re-synthesize")
     p_voice.add_argument("--force", action="store_true", help="Force re-synthesis of all beats")

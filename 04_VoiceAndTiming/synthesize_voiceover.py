@@ -15,8 +15,9 @@ import soundfile as sf
 
 STEP_DIR = Path(__file__).resolve().parent
 
-DEFAULT_TTS_ENGINE = "auto"  # auto -> qwen3-mlx on Apple Silicon when mlx_audio is installed, else edge-tts
-DEFAULT_TTS_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"
+DEFAULT_TTS_ENGINE = "auto"  # auto -> qwen3-mlx (Apple Silicon) -> qwen3-torch (Linux/Windows CUDA/CPU) -> edge-tts
+DEFAULT_TTS_MODEL_MLX = "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"
+DEFAULT_TTS_MODEL_TORCH = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
 DEFAULT_TTS_VOICE = "ryan"
 DEFAULT_EDGE_VOICE = "en-US-AndrewMultilingualNeural"
 DEFAULT_EDGE_RATE = "-3%"
@@ -37,6 +38,15 @@ def is_apple_silicon_mlx_available() -> bool:
     try:
         import mlx.core  # noqa: F401
         import mlx_audio.tts.utils  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def is_qwen_tts_torch_available() -> bool:
+    try:
+        import qwen_tts  # noqa: F401
+        import torch  # noqa: F401
         return True
     except Exception:
         return False
@@ -147,6 +157,84 @@ def synthesize_beats_qwen3(tasks_spec: list[dict], model_id: str, sr: int) -> No
         del tts_model
         gc.collect()
         mx.clear_cache()
+
+
+def synthesize_beats_qwen3_torch(tasks_spec: list[dict], model_id: str, sr: int) -> None:
+    """Synthesize beat WAVs on Linux/Windows (CUDA GPU or CPU) using official PyPI `qwen-tts` with the exact same Qwen3-TTS 1.7B CustomVoice speaker."""
+    if not tasks_spec:
+        return
+
+    import torch
+    from qwen_tts import Qwen3TTSModel
+
+    use_cuda = torch.cuda.is_available()
+    device_map = "cuda:0" if use_cuda else "cpu"
+    dtype = torch.bfloat16 if use_cuda else torch.float32
+    print(f"Loading local Qwen3-TTS (PyTorch {device_map}): {model_id} ...")
+
+    load_kwargs: dict = {"device_map": device_map, "dtype": dtype}
+    if use_cuda:
+        try:
+            import flash_attn  # noqa: F401
+
+            load_kwargs["attn_implementation"] = "flash_attention_2"
+        except Exception:
+            pass
+
+    tts_model = Qwen3TTSModel.from_pretrained(model_id, **load_kwargs)
+    try:
+        for spec in tasks_spec:
+            clean_text = sanitize_tts_text(spec["text"])
+            out_wav: Path = spec["out_wav"]
+            voice: str = spec["voice"]
+            instruct: str = spec["instruct"]
+            beat_index: int = int(spec["beat_index"])
+            seed_offset: int = int(spec.get("seed_offset", 0))
+            word_count = max(1, len(clean_text.split()))
+            max_new_tokens = max(240, min(1400, word_count * 26))
+
+            last_err: Exception | None = None
+            audio_final: np.ndarray | None = None
+
+            for attempt in range(3):
+                try:
+                    seed = DEFAULT_TTS_SEED + beat_index * 1009 + seed_offset * 37 + attempt * 13
+                    torch.manual_seed(seed)
+                    if use_cuda:
+                        torch.cuda.manual_seed_all(seed)
+
+                    wavs, gen_sr = tts_model.generate_custom_voice(
+                        text=clean_text,
+                        language=DEFAULT_TTS_LANG,
+                        speaker=voice,
+                        instruct=instruct,
+                        max_new_tokens=max_new_tokens,
+                    )
+                    if not wavs or len(wavs[0]) == 0:
+                        raise RuntimeError("qwen-tts returned empty audio")
+
+                    audio_np = np.asarray(wavs[0], dtype=np.float32).flatten()
+                    audio_np = _resample_audio(audio_np, int(gen_sr), sr, out_wav)
+                    audio_np = _trim_silence(audio_np, sr)
+                    dur_sec = len(audio_np) / sr
+                    if dur_sec < 0.35:
+                        raise RuntimeError(f"qwen-tts audio abnormally short ({dur_sec:.2f}s)")
+                    audio_final = audio_np
+                    break
+                except Exception as exc:
+                    last_err = exc
+
+            if audio_final is None:
+                raise RuntimeError(
+                    f"Qwen3-TTS (PyTorch) synthesis failed for {out_wav.name} after 3 attempts: {last_err}"
+                ) from last_err
+
+            sf.write(str(out_wav), audio_final, sr)
+    finally:
+        del tts_model
+        gc.collect()
+        if use_cuda:
+            torch.cuda.empty_cache()
 
 
 async def _synthesize_edge_segment_async(
@@ -565,14 +653,14 @@ def main():
     )
     parser.add_argument(
         "--engine",
-        choices=["auto", "qwen3-mlx", "edge-tts"],
+        choices=["auto", "qwen3-mlx", "qwen3-torch", "edge-tts"],
         default=DEFAULT_TTS_ENGINE,
-        help="TTS backend: 'auto' uses Qwen3-TTS MLX on Apple Silicon and falls back to edge-tts on Linux/Windows.",
+        help="TTS backend: 'auto' uses Qwen3-TTS MLX on Apple Silicon, Qwen3-TTS PyTorch (`qwen-tts`) on Linux/Windows CUDA/CPU, and edge-tts only if neither is installed.",
     )
     parser.add_argument(
         "--model",
-        default=DEFAULT_TTS_MODEL,
-        help=f"Local MLX Qwen3-TTS model ID (default: {DEFAULT_TTS_MODEL}).",
+        default=None,
+        help=f"Override Qwen3-TTS model ID (defaults to {DEFAULT_TTS_MODEL_MLX} on MLX or {DEFAULT_TTS_MODEL_TORCH} on PyTorch).",
     )
     parser.add_argument(
         "--voice",
@@ -666,11 +754,19 @@ def main():
             )
 
     if tasks_spec:
-        use_mlx = args.engine == "qwen3-mlx" or (
-            args.engine == "auto" and is_apple_silicon_mlx_available()
-        )
-        if use_mlx:
-            synthesize_beats_qwen3(tasks_spec, args.model, sr)
+        engine = args.engine
+        if engine == "auto":
+            if is_apple_silicon_mlx_available():
+                engine = "qwen3-mlx"
+            elif is_qwen_tts_torch_available():
+                engine = "qwen3-torch"
+            else:
+                engine = "edge-tts"
+
+        if engine == "qwen3-mlx":
+            synthesize_beats_qwen3(tasks_spec, args.model or DEFAULT_TTS_MODEL_MLX, sr)
+        elif engine == "qwen3-torch":
+            synthesize_beats_qwen3_torch(tasks_spec, args.model or DEFAULT_TTS_MODEL_TORCH, sr)
         else:
             edge_v = (
                 args.voice

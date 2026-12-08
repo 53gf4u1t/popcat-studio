@@ -25,7 +25,7 @@ Popcat Studio turns coding agents (Claude Code, Antigravity, Codex, Cursor, Open
 
 - **Critic-gated quality** — Every creative and visual stage pairs a builder subagent with an independent critic subagent plus strict JSON schema validation ([`validate_step_output.py`](validate_step_output.py)).
 - **Parallel scene building + visual QA** — Each beat compiles into an isolated `SceneXX.tsx`, renders keyframe PNGs, gets inspected frame-by-frame, and passes a cross-scene continuity audit before master encoding.
-- **Cross-platform voice & fonts** — Runs local Apple Silicon **Qwen3-TTS 1.7B (`mlx-audio`) + `mlx-whisper`** automatically on macOS ARM64, falls back cleanly to **`edge-tts` + `faster-whisper`** on Linux/Windows, and bundles `Plus Jakarta Sans` + `JetBrains Mono` via `@remotion/google-fonts` so headless Linux containers never render blank boxes.
+- **Cross-platform voice & fonts** — Uses the exact same **Qwen3-TTS 1.7B CustomVoice (`ryan`)** narrator on every OS (`mlx-audio` + `mlx-whisper` on Apple Silicon; official `qwen-tts` on Linux/Windows CUDA or CPU + `faster-whisper`, with `--engine edge-tts` optional for tiny containers) and bundles `Plus Jakarta Sans` + `JetBrains Mono` via `@remotion/google-fonts` so headless Linux containers never render blank boxes.
 - **Catppuccin Mocha Export TUI** — Browse finished episodes, inspect duration/ASCII health, and copy YouTube Studio titles, descriptions, chapters, and tags straight to your clipboard.
 
 ---
@@ -129,7 +129,7 @@ Clone or symlink this repo into your agent's skills directory (for example `.cur
 
 On **headless Linux containers** without system fonts or root:
 - `@remotion/google-fonts` loads `Plus Jakarta Sans` and `JetBrains Mono` automatically when online.
-- Step 04 automatically switches from Apple Silicon MLX to `edge-tts` + CPU `faster-whisper` with zero config changes.
+- Step 04 automatically switches from Apple Silicon `mlx-audio` to PyTorch `qwen-tts` (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`, same `ryan` voice on CUDA or CPU) + `faster-whisper` (pass `--engine edge-tts` if you want a zero-RAM cloud fallback).
 
 </details>
 
@@ -191,10 +191,10 @@ export POPCAT_CHANNEL_HANDLE="@yourhandle"
 
 | Platform | Default TTS (`--engine auto`) | Default Word Alignment |
 |---|---|---|
-| **macOS Apple Silicon** | Local `mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit` (`ryan`) | Local `mlx-community/whisper-base-mlx` |
-| **Linux / Windows / x86** | `edge-tts` (`en-US-AndrewMultilingualNeural`) | Local `faster-whisper` (`base.en`, CPU `int8`) |
+| **macOS Apple Silicon** | `mlx-audio` (`mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit`, `ryan`) | Local `mlx-community/whisper-base-mlx` |
+| **Linux / Windows (CUDA or CPU)** | `qwen-tts` (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`, `ryan`) | Local `faster-whisper` (`base.en`, CPU `int8`) |
 
-Force a specific engine anytime with `--engine qwen3-mlx` or `--engine edge-tts`.
+Same `Qwen3-TTS 1.7B` (`ryan`) voice on every OS. Force a specific backend anytime with `--engine qwen3-mlx`, `--engine qwen3-torch`, or `--engine edge-tts` (lightweight zero-RAM cloud fallback).
 
 </details>
 

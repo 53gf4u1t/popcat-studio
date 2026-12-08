@@ -20,7 +20,7 @@ Produce high-retention animated **Popcat** YouTube Shorts (`1080×1920` @ `60fps
 - **`<workspace>`**: The user's project directory where episode outputs live (`<workspace>/Results/<video_id>/`). You can also override the results directory with `POPCAT_RESULTS_DIR`, and channel branding with `POPCAT_CHANNEL_NAME` / `POPCAT_CHANNEL_HANDLE`.
 - **Hygiene**: Never write temporary episode files inside `<skill_dir>/` or leave mounted Remotion build artifacts inside `05_BuildScenes/`.
 - **Cross-Platform Runtime**:
-  - **Voiceover & Alignment (`04_VoiceAndTiming`)**: Uses local Apple Silicon **Qwen3-TTS 1.7B CustomVoice (`ryan`) + `mlx-whisper`** on macOS ARM64 (`--engine auto`), and automatically falls back to **`edge-tts` + `faster-whisper`** on Linux/Windows/x86.
+  - **Voiceover & Alignment (`04_VoiceAndTiming`)**: Uses the exact same **Qwen3-TTS 1.7B CustomVoice (`ryan`)** voice on every OS via `--engine auto`: `mlx-audio` + `mlx-whisper` on macOS Apple Silicon, and official PyPI `qwen-tts` (PyTorch CUDA/CPU) + `faster-whisper` on Linux/Windows (with `--engine edge-tts` available as an optional low-RAM fallback).
   - **Typography (`05_BuildScenes`)**: `src/theme.ts` automatically loads `Plus Jakarta Sans` and `JetBrains Mono` via `@remotion/google-fonts` so headless Linux containers render crisp text without missing-font boxes (on air-gapped Linux hosts, install `fonts-dejavu-core` or `fonts-noto-core`).
 
 ---

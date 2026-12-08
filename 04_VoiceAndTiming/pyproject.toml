@@ -1,12 +1,13 @@
 [project]
 name = "popcat-voice-timing"
-version = "1.0.0"
-description = "Cross-platform voiceover synthesis (Qwen3-TTS MLX on Apple Silicon, edge-tts fallback) and 60fps Whisper word alignment"
+version = "1.1.0"
+description = "Cross-platform Qwen3-TTS 1.7B CustomVoice (MLX on Apple Silicon, PyTorch qwen-tts on Linux/Windows) and 60fps Whisper alignment"
 requires-python = ">=3.11"
 dependencies = [
-    "edge-tts>=7.2.0",
     "mlx-audio>=0.6.4; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "qwen-tts>=0.1.0; sys_platform != 'darwin' or platform_machine != 'arm64'",
     "faster-whisper>=1.1.0; sys_platform != 'darwin' or platform_machine != 'arm64'",
+    "edge-tts>=7.2.0",
     "numpy>=2.0.0",
     "pillow>=11.0.0",
     "scipy>=1.14.0",

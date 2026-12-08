@@ -32,7 +32,7 @@ uv run python synthesize_voiceover.py \
 
 - Individual beat WAVs are cached in `Results/<video_id>/beats_audio/beat_XX_<id>.wav`.
 - Re-running the command reuses cached beat WAVs unless `--only-beats` or `--force` is passed.
-- Optional flags: `--model mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit`, `--voice ryan`, `--instruct "..."`, `--force` (to regenerate all beats).
+- Optional flags: `--engine auto|qwen3-mlx|qwen3-torch|edge-tts`, `--model ...`, `--voice ryan`, `--instruct "..."`, `--force` (to regenerate all beats). On Apple Silicon, `auto` uses `mlx-audio` (`mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit`) + `mlx-whisper`; on Linux/Windows (CUDA or CPU), `auto` uses the official PyPI `qwen-tts` package (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`, identical `ryan` voice) + `faster-whisper`, falling back to `edge-tts` only if neither Qwen3 backend is installed.
 
 ---
 
