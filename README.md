@@ -135,22 +135,33 @@ On **headless Linux containers** without system fonts or root:
 
 ---
 
-## Export TUI & CLI
+## CLI & Export TUI (`popcat`)
 
-Once episodes exist in `Results/<video_id>/`, launch the Catppuccin Mocha TUI to browse episodes and copy upload fields cleanly to your clipboard:
+Popcat Studio ships a unified **`popcat` CLI** designed for both humans (Rich tables + Catppuccin Mocha TUI) and AI coding agents (`--json` on every non-interactive subcommand):
 
 ```bash
-# Interactive Catppuccin Mocha TUI
-uv run export --results-dir ./Results
-# or
-uv run popcat-export
+# Inspect environment & episodes
+uv run popcat doctor --json
+uv run popcat list
+uv run popcat show latest --field description
+uv run popcat status latest --json
 
-# Headless / scriptable CLI flags
-uv run popcat-export --list
-uv run popcat-export --copy description --episode negative_oil
-uv run popcat-validate --step 03 --episode-dir ./Results/<video_id>
-uv run popcat-topics --results-dir ./Results
+# Run pipeline stages & validation
+uv run popcat topics --json
+uv run popcat validate 03 ./Results/<video_id> --json
+uv run popcat voice ./Results/<video_id>
+uv run popcat preview ./Results/<video_id> --scene 0
+uv run popcat preview ./Results/<video_id> --continuity
+uv run popcat assemble ./Results/<video_id>
+uv run popcat render ./Results/<video_id>
+uv run popcat pack ./Results/<video_id>
+
+# Copy metadata directly or launch the interactive Catppuccin Mocha TUI
+uv run popcat copy latest description
+uv run popcat export --results-dir ./Results   # alias: `uv run export`
 ```
+
+*(When run as a coding-agent skill, the agent also prints the finished `final_video.mp4` path, Title, Description, and Tags directly in its final reply for instant copy-paste.)*
 
 <details>
 <summary><strong>TUI keyboard shortcuts & environment variables</strong></summary>

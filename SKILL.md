@@ -133,4 +133,29 @@ You (the Main Agent) are the **Executive Producer & Pipeline Controller**:
    python3 <skill_dir>/validate_step_output.py \
      --step 08 --episode-dir <workspace>/Results/<video_id>
    ```
-3. Confirm `Results/<video_id>/08_youtube_upload.json` reports `"status": "READY_FOR_MANUAL_UPLOAD"`. The user can then run `cd <workspace>/Results && uv run export` to open the interactive TUI and copy the unescaped pure-ASCII Title and Description directly to the macOS clipboard.
+3. Confirm `Results/<video_id>/08_youtube_upload.json` reports `"status": "READY_FOR_MANUAL_UPLOAD"`.
+4. **Mandatory Final Reply Format (Instant Copy-Paste in Chat)**:
+   - After Step 08 passes, **ALWAYS include the exact upload fields verbatim in your final reply message** (do NOT truncate or summarize the description—print the full text from `08_youtube_upload.json` in copyable fenced code blocks so the user can upload immediately without needing to launch the CLI/TUI):
+     - **Video:** `<workspace>/Results/<video_id>/final_video.mp4`
+     - **Thumbnail:** `<workspace>/Results/<video_id>/thumbnail.png`
+     - **Title:** verbatim `title` inside a fenced ```text block
+     - **Description:** verbatim full `description` (with `CHAPTERS` and `REAL-WORLD REFERENCES`) inside a fenced ```text block
+     - **Tags:** verbatim `tagsCommaSeparated` inside a fenced ```text block
+   - At the end, optionally note `uv run popcat export` (or `uv run export`) for browsing past episodes in the TUI.
+
+---
+
+## 5. Unified `popcat` CLI (For Agents & Humans)
+
+All pipeline scripts are also exposed through one consistent CLI (`uv run popcat <command>`, supporting `--json` on every non-interactive command):
+- `popcat doctor [--json]` — verify `python3`, `uv`, `bun`, `ffmpeg`, `ffprobe`, TTS/Whisper backend, and clipboard
+- `popcat topics [--results-dir DIR] [--json]` — list past episode topics before Step 01
+- `popcat status <episode|latest> [--json]` — show Step `01`..`08` completion checklist and `nextStep`
+- `popcat validate <01|02|03|08> <episode_dir> [--json]` — enforce canonical JSON schema
+- `popcat voice <episode_dir> [--engine auto|qwen3-mlx|edge-tts] [--only-beats ...] [--json]` — run Step 04 synthesis + verification
+- `popcat preview <episode_dir> (--scene N | --continuity) [--json]` — render Step 05 scene PNGs or Step 06 continuity strip
+- `popcat assemble <episode_dir> [--json]` — run Step 05 assembly + TypeScript check
+- `popcat render <episode_dir> [--json]` — run Step 07 master MP4 render + `ffprobe` check
+- `popcat pack <episode_dir> [--json]` — run Step 08 metadata packaging + schema validation
+- `popcat list [--status ready|draft|all] [--json]` / `popcat show <episode|latest> [--field title|description|tags|chapters|paths] [--json]`
+- `popcat copy <episode|latest> [title|description|tags|mp4|all]` / `popcat export` (interactive Catppuccin Mocha TUI)

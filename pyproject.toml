@@ -1,6 +1,6 @@
 [project]
 name = "popcat-studio"
-version = "1.0.0"
+version = "1.1.0"
 description = "Multi-agent skill and Catppuccin Mocha TUI for producing animated Popcat YouTube Shorts"
 readme = "README.md"
 license = { text = "MIT" }
@@ -18,6 +18,7 @@ Repository = "https://github.com/53gf4u1t/popcat-studio"
 Issues = "https://github.com/53gf4u1t/popcat-studio/issues"
 
 [project.scripts]
+popcat = "popcat_cli.main:main"
 export = "popcat_cli.export:main"
 popcat-export = "popcat_cli.export:main"
 popcat-validate = "popcat_cli.validate:main"

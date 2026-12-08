@@ -35,8 +35,12 @@ jobs:
           fi
       - name: Smoke-test root CLI entrypoints
         run: |
+          uv run popcat --version
+          uv run popcat --help
+          uv run popcat list --json
+          uv run popcat topics --json
+          uv run popcat doctor --json || true
           uv run popcat-export --list
-          uv run popcat-topics
 
   remotion-typecheck:
     runs-on: ubuntu-latest

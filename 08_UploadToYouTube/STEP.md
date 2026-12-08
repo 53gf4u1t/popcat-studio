@@ -37,5 +37,9 @@ python3 <skill_dir>/validate_step_output.py \
 
 ---
 
-## Output Verification
-Confirm `validate_step_output.py --step 08` prints `SCHEMA VALIDATION PASS` and `Results/<video_id>/08_youtube_upload.json` has `"status": "READY_FOR_MANUAL_UPLOAD"`, populated `CHAPTERS` + `REAL-WORLD REFERENCES`, and 100% pure 7-bit ASCII characters.
+## Output Verification & Final Reply
+1. Confirm `validate_step_output.py --step 08` (or `uv run popcat pack <workspace>/Results/<video_id>`) prints `SCHEMA VALIDATION PASS` and `Results/<video_id>/08_youtube_upload.json` has `"status": "READY_FOR_MANUAL_UPLOAD"`, populated `CHAPTERS` + `REAL-WORLD REFERENCES`, and 100% pure 7-bit ASCII characters.
+2. **Always display the upload fields directly in the final response** (for fast copy-paste without launching the TUI):
+   - Exact file paths for `final_video.mp4` and `thumbnail.png`
+   - Verbatim **Title**, full **Description**, and **Tags** (`tagsCommaSeparated`) from `08_youtube_upload.json` in clean copyable fenced code blocks
+   - Optional `uv run popcat export` / `uv run export` command for browsing episodes in the Catppuccin Mocha TUI.
