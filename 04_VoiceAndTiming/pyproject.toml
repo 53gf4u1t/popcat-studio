@@ -13,3 +13,10 @@ dependencies = [
     "scipy>=1.14.0",
     "soundfile>=0.13.0",
 ]
+
+[tool.uv]
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux'",
+    "sys_platform == 'win32'",
+]
