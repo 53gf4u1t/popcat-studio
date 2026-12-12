@@ -15,7 +15,7 @@ We never reject a topic because of its category—science, physics, biology, psy
 
 ## Folder Structure
 - `STEP.md` — Orchestration instructions for the main `agy` agent.
-- `list_past_topics.py` — Utility script that scans `<workspace>/Results/` and returns previously completed topics to prevent duplicates.
+- `list_past_topics.py` — Utility script that scans the resolved `Results/` app data directory (both active episode folders and `.tar.zst` archives) and returns previously completed topics to prevent duplicates.
 - `prompts/proposer.md` — Prompt template for **Subagent 1 (Topic & Outline Proposer)**.
 - `prompts/critic.md` — Prompt template for **Subagent 2 (Topic Critic & Ranker)**.
 
@@ -24,7 +24,7 @@ We never reject a topic because of its category—science, physics, biology, psy
 ## Orchestration Workflow (Main Agent)
 
 ### 1. Gather Past Topics
-Run `list_past_topics.py` (or inspect `<workspace>/Results/`) to get the list of already-completed videos so the subagents do not repeat past ideas.
+Run `python3 <skill_dir>/01_ChooseTopic/list_past_topics.py` to get both the resolved `resultsDir` (OS app data directory by default) and the list of already-completed videos (including archived `.tar.zst` episodes) so the subagents do not repeat past ideas.
 
 ### 2. Launch Subagent 1 — Topic & Outline Proposer
 Invoke a subagent (`invoke_subagent`) with the instructions from [`prompts/proposer.md`](./prompts/proposer.md), injecting the list of past topics.

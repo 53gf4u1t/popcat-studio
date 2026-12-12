@@ -16,8 +16,12 @@ Produce high-retention animated **Popcat** YouTube Shorts (`1080×1920` @ `60fps
 
 ## 1. Portable Paths & Workspace Hygiene
 
-- **`<skill_dir>`**: The directory containing this `SKILL.md` file (e.g. a cloned `popcat-studio` repo or `~/.agents/skills/popcat-studio`). Resolve all scripts and prompt templates relative to `<skill_dir>`.
-- **`<workspace>`**: The user's project directory where episode outputs live (`<workspace>/Results/<video_id>/`). You can also override the results directory with `POPCAT_RESULTS_DIR`, and channel branding with `POPCAT_CHANNEL_NAME` / `POPCAT_CHANNEL_HANDLE`.
+- **`<skill_dir>`**: The directory containing this `SKILL.md` file (e.g. `~/.agents/skills/popcat-studio` or a cloned `popcat-studio` repo). Resolve all scripts and prompt templates relative to `<skill_dir>`.
+- **`<results_dir>`** (referred to as `<workspace>/Results` in step commands): Episode outputs are stored by default in the OS-standard application data directory—never inside `<skill_dir>/`:
+  - **macOS**: `~/Library/Application Support/popcat-studio/Results`
+  - **Linux**: `${XDG_DATA_HOME:-~/.local/share}/popcat-studio/Results`
+  - **Windows**: `%LOCALAPPDATA%\popcat-studio\Results`
+  - Run `python3 <skill_dir>/01_ChooseTopic/list_past_topics.py` (or `popcat doctor --json`) to inspect the exact resolved `resultsDir`. Users may still override it with `--results-dir` or `POPCAT_RESULTS_DIR`, and channel branding with `POPCAT_CHANNEL_NAME` / `POPCAT_CHANNEL_HANDLE`.
 - **Hygiene**: Never write temporary episode files inside `<skill_dir>/` or leave mounted Remotion build artifacts inside `05_BuildScenes/`.
 - **Cross-Platform Runtime**:
   - **Voiceover & Alignment (`04_VoiceAndTiming`)**: Uses the exact same **Qwen3-TTS 1.7B CustomVoice (`ryan`)** voice on every OS via `--engine auto`: `mlx-audio` + `mlx-whisper` on macOS Apple Silicon, and official PyPI `qwen-tts` (PyTorch CUDA/CPU) + `faster-whisper` on Linux/Windows (with `--engine edge-tts` available as an optional low-RAM fallback).
@@ -157,5 +161,5 @@ All pipeline scripts are also exposed through one consistent CLI (`uv run popcat
 - `popcat assemble <episode_dir> [--json]` — run Step 05 assembly + TypeScript check
 - `popcat render <episode_dir> [--json]` — run Step 07 master MP4 render + `ffprobe` check
 - `popcat pack <episode_dir> [--json]` — run Step 08 metadata packaging + schema validation
-- `popcat list [--status ready|draft|all] [--json]` / `popcat show <episode|latest> [--field title|description|tags|chapters|paths] [--json]`
-- `popcat copy <episode|latest> [title|description|tags|mp4|all]` / `popcat export` (interactive Catppuccin Mocha TUI)
+- `popcat list [--status ready|draft|archived|all] [--json]` / `popcat show <episode|latest> [--field title|description|tags|chapters|paths] [--json]`
+- `popcat copy <episode|latest> [title|description|tags|mp4|all]` / `popcat export [--archive-days N] [--no-archive]` (Catppuccin Mocha TUI with zstd-19 auto-archiving, `Enter` to unarchive, `x` to delete)

@@ -10,8 +10,9 @@ Prepare all YouTube Studio upload fields (`title`, viewer-facing `description`, 
    - Titles must be concise (`<= 52–55 chars`, `5–9 words`), blending a curiosity hook with search-friendly keywords so they never get cut off on the mobile Shorts feed (e.g., `"The Glitch That Made a $24 Million Book"`, `"Why the 'NULL' License Plate Costs Thousands in Fines"`).
    - Descriptions include the viewer hook, a 2-sentence search-keyword summary of the real-world event/mechanism, a Like & Subscribe CTA sentence (`"If you enjoyed this story, hit Like and Subscribe to Bob the Popcat (@bobthepopcat101) for more animated stories about bizarre loopholes, broken math, and hidden financial glitches!"`), followed by chapters, references, and hashtags.
    - All text in `title`, `titleOptions`, `description`, `tags`, and `tagsCommaSeparated` must be 7-bit printable ASCII (`0x20..0x7E` plus `\n`) with zero emojis or angle brackets (`<` / `>`).
-3. **Interactive Clipboard Export TUI (`cd <workspace>/Results && uv run export`)**:
-   - The user can run `uv run export` inside `<workspace>/Results/` to browse all episodes in `Results/` and press `Enter` to copy the properly unescaped, formatted Title, Description, or Tags directly to the macOS clipboard (`pbcopy`).
+3. **Interactive Clipboard Export & Archive TUI (`popcat export` / `uv run popcat export`)**:
+   - Launches the Catppuccin Mocha TUI against the OS app data `Results/` folder (`~/Library/Application Support/popcat-studio/Results` on macOS, `~/.local/share/popcat-studio/Results` on Linux, `%LOCALAPPDATA%\popcat-studio\Results` on Windows).
+   - Automatically archives episode folders idle for >1 day into `.tar.zst` (`zstd -19`). Press `t`/`d`/`g`/`a`/`p` to copy active metadata fields, `Enter` to unarchive an archived `.tar.zst` entry (no-op on active entries), and `x` / `Delete` to permanently delete an episode folder or archive.
 
 ---
 

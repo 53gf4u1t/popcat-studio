@@ -9,7 +9,7 @@
 [![Remotion 4](https://img.shields.io/badge/Remotion-4.0-a6e3a1.svg?style=flat-square)](05_BuildScenes/package.json)
 [![CI](https://github.com/53gf4u1t/popcat-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/53gf4u1t/popcat-studio/actions/workflows/ci.yml)
 
-[Quick Install](#install-for-your-coding-agent) · [How It Works](#how-it-works) · [Export TUI](#export-tui--cli) · [Contributing](CONTRIBUTING.md)
+[Quick Install](#install-for-your-coding-agent) · [How It Works](#how-it-works) · [Export TUI](#cli--export-tui-popcat) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -26,7 +26,7 @@ Popcat Studio turns coding agents (Claude Code, Antigravity, Codex, Cursor, Open
 - **Critic-gated quality** — Every creative and visual stage pairs a builder subagent with an independent critic subagent plus strict JSON schema validation ([`validate_step_output.py`](validate_step_output.py)).
 - **Parallel scene building + visual QA** — Each beat compiles into an isolated `SceneXX.tsx`, renders keyframe PNGs, gets inspected frame-by-frame, and passes a cross-scene continuity audit before master encoding.
 - **Cross-platform voice & fonts** — Uses the exact same **Qwen3-TTS 1.7B CustomVoice (`ryan`)** narrator on every OS (`mlx-audio` + `mlx-whisper` on Apple Silicon; official `qwen-tts` on Linux/Windows CUDA or CPU + `faster-whisper`, with `--engine edge-tts` optional for tiny containers) and bundles `Plus Jakarta Sans` + `JetBrains Mono` via `@remotion/google-fonts` so headless Linux containers never render blank boxes.
-- **Catppuccin Mocha Export TUI** — Browse finished episodes, inspect duration/ASCII health, and copy YouTube Studio titles, descriptions, chapters, and tags straight to your clipboard.
+- **Catppuccin Mocha Export TUI & Smart Archiving** — Browse episodes stored in your OS app data directory, auto-archive folders idle for >1 day to `.tar.zst` (`zstd -19`) to keep disk usage small, unarchive on demand with `Enter`, delete unwanted episodes/archives with `x`, and copy pure-ASCII YouTube Studio fields straight to your clipboard.
 
 ---
 
@@ -83,7 +83,11 @@ cd 05_BuildScenes && bun install && cd ..
 # 2. Pre-sync Step 04 audio/alignment environment
 cd 04_VoiceAndTiming && uv sync && cd ..
 
-# 3. Verify the Catppuccin Mocha Export TUI
+# 3. (Optional) Install `popcat` & `popcat-export` globally from your clone
+uv tool install --editable .
+
+# 4. Verify the Catppuccin Mocha Export TUI
+popcat export --help
 uv run popcat-export --list
 ```
 
@@ -158,10 +162,24 @@ uv run popcat pack ./Results/<video_id>
 
 # Copy metadata directly or launch the interactive Catppuccin Mocha TUI
 uv run popcat copy latest description
-uv run popcat export --results-dir ./Results   # alias: `uv run export`
+uv run popcat export                           # auto-archives >1-day idle folders (.tar.zst, zstd -19)
+uv run popcat-export --archive                 # one-shot headless archive pass
+uv run popcat-export --unarchive <slug>        # one-shot headless unarchive
 ```
 
 *(When run as a coding-agent skill, the agent also prints the finished `final_video.mp4` path, Title, Description, and Tags directly in its final reply for instant copy-paste.)*
+
+### Episode Storage (OS App Data Directory)
+
+By default, Popcat Studio stores all episode folders and `.tar.zst` archives in your operating system's standard application data directory (no shell environment variables required):
+
+| Platform | Default `Results/` Location |
+|---|---|
+| **macOS** | `~/Library/Application Support/popcat-studio/Results` |
+| **Linux / Unix** | `${XDG_DATA_HOME:-~/.local/share}/popcat-studio/Results` |
+| **Windows** | `%LOCALAPPDATA%\popcat-studio\Results` |
+
+When the Export TUI starts, any episode folder whose last-accessed time is older than **1 day** is automatically compressed in the background into `<slug>.tar.zst` (`zstd` level 19). Archived episodes show up as **Archived** in the preview pane — press `Enter` to unarchive them on demand (they automatically re-archive after another 1 day idle), or press `x` / `Delete` to permanently delete an active folder or archive.
 
 <details>
 <summary><strong>TUI keyboard shortcuts & environment variables</strong></summary>
@@ -171,18 +189,27 @@ uv run popcat export --results-dir ./Results   # alias: `uv run export`
 | `j` / `k` or `↑` / `↓` | Navigate episodes or scroll inspector |
 | `Tab` | Switch focus between Episodes table and Inspector |
 | `1`–`4` | Switch tabs (`Overview`, `Description`, `Tags & Chapters`, `Files & JSON`) |
-| `Enter` | Copy active tab's primary field |
-| `t` / `d` / `g` / `a` / `p` | Quick-copy Title, Description, Tags, Full Bundle, or MP4 path |
+| `Enter` | Unarchive selected `.tar.zst` episode (no-op on active/unarchived entries) |
+| `t` / `d` / `g` / `a` / `p` | Copy Title, Description, Tags, Full Bundle, or MP4 path |
+| `x` or `Delete` | Permanently delete selected episode folder or `.tar.zst` archive (with confirmation) |
 | `/` (`Esc` to clear) | Live-filter episodes by title or slug |
 | `o` / `r` / `?` / `q` | Reveal in Finder/Explorer, Rebuild Step 08 JSON, Help, Quit |
 
-**Optional environment variables** (override defaults without editing scripts):
+**Optional overrides** (none required for normal usage):
 
 ```bash
-export POPCAT_RESULTS_DIR="$HOME/Videos/Popcat/Results"
+# Override the default OS app data Results directory
+export POPCAT_RESULTS_DIR="/custom/path/to/Results"
+
+# Change the auto-archive idle threshold in days (default: 1)
+export POPCAT_ARCHIVE_DAYS="1"
+
+# Override channel branding
 export POPCAT_CHANNEL_NAME="Your Channel Name"
 export POPCAT_CHANNEL_HANDLE="@yourhandle"
 ```
+
+Pass `--no-archive` to `popcat export` to skip auto-archiving for a single session, or `--archive-days N` to override the threshold.
 
 </details>
 

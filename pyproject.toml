@@ -10,6 +10,7 @@ keywords = ["youtube-shorts", "remotion", "ai-agents", "agent-skills", "tui", "c
 dependencies = [
     "textual>=1.0.0",
     "rich>=13.9.0",
+    "zstandard>=0.23.0; python_version < '3.14'",
 ]
 
 [project.urls]
