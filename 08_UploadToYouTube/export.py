@@ -45,6 +45,8 @@ MAX_SHORTS_SEC = 170.0
 DEFAULT_ARCHIVE_DAYS = 1.0
 ARCHIVE_ZSTD_LEVEL = 19
 ARCHIVE_SUFFIX = ".tar.zst"
+ARCHIVE_LOCK_FILENAME = ".popcat_archive.lock"
+ARCHIVE_STATUS_FILENAME = ".popcat_archive_status.json"
 
 
 def default_app_data_dir() -> Path:
@@ -594,6 +596,272 @@ def auto_archive_stale_episodes(
     return archived, errors
 
 
+def _pid_is_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if platform.system().lower() == "windows":
+        try:
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+            handle = kernel32.OpenProcess(0x1000, False, pid)
+            if not handle:
+                return False
+            try:
+                exit_code = ctypes.c_ulong()
+                if kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+                    return exit_code.value == 259  # STILL_ACTIVE
+                return False
+            finally:
+                kernel32.CloseHandle(handle)
+        except Exception:
+            return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def _archive_status_path(results_dir: Path) -> Path:
+    return results_dir / ARCHIVE_STATUS_FILENAME
+
+
+def _write_archive_status(results_dir: Path, payload: dict[str, Any]) -> None:
+    status_path = _archive_status_path(results_dir)
+    tmp_path = results_dir / f"{ARCHIVE_STATUS_FILENAME}.tmp"
+    try:
+        tmp_path.write_text(json.dumps(payload), encoding="utf-8")
+        os.replace(tmp_path, status_path)
+    except OSError:
+        try:
+            if tmp_path.exists():
+                tmp_path.unlink()
+        except OSError:
+            pass
+
+
+def read_archive_status(results_dir: Path) -> dict[str, Any] | None:
+    status_path = _archive_status_path(results_dir)
+    if not status_path.is_file():
+        return None
+    try:
+        data = json.loads(status_path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if data.get("state") == "running" and not _pid_is_alive(int(data.get("pid", 0))):
+        try:
+            status_path.unlink()
+        except OSError:
+            pass
+        return None
+    return data
+
+
+def _clear_archive_status(results_dir: Path) -> None:
+    status_path = _archive_status_path(results_dir)
+    try:
+        if status_path.exists():
+            status_path.unlink()
+    except OSError:
+        pass
+
+
+def _try_acquire_archive_lock(results_dir: Path):
+    lock_path = results_dir / ARCHIVE_LOCK_FILENAME
+    fh = open(lock_path, "a+", encoding="utf-8")
+    try:
+        if platform.system().lower() == "windows":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)  # type: ignore[attr-defined]
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fh.seek(0)
+        fh.truncate()
+        fh.write(f"{os.getpid()}\n")
+        fh.flush()
+        return fh
+    except OSError:
+        fh.close()
+        return None
+
+
+def _release_archive_lock(fh: Any, results_dir: Path) -> None:
+    try:
+        if platform.system().lower() == "windows":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)  # type: ignore[attr-defined]
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    except OSError:
+        pass
+    try:
+        fh.close()
+    except OSError:
+        pass
+    try:
+        lock_path = results_dir / ARCHIVE_LOCK_FILENAME
+        if lock_path.exists():
+            lock_path.unlink()
+    except OSError:
+        pass
+
+
+def run_archive_daemon(results_dir: Path, archive_days: float = DEFAULT_ARCHIVE_DAYS) -> int:
+    """Detached single-instance background archiver that finishes automatically and exits."""
+    if not results_dir.is_dir() or archive_days <= 0:
+        return 0
+    lock_fh = _try_acquire_archive_lock(results_dir)
+    if lock_fh is None:
+        # Another detached archiver is already running for this Results/ folder
+        return 0
+
+    try:
+        stale_dirs = find_stale_episode_dirs(results_dir, archive_days=archive_days)
+        if not stale_dirs:
+            _clear_archive_status(results_dir)
+            return 0
+        if not detect_archive_backend():
+            _write_archive_status(
+                results_dir,
+                {
+                    "pid": os.getpid(),
+                    "state": "error",
+                    "index": 0,
+                    "total": len(stale_dirs),
+                    "currentSlug": None,
+                    "archivedCount": 0,
+                    "archived": [],
+                    "errors": [{"slug": "*", "error": "zstd unavailable"}],
+                    "archiveDays": archive_days,
+                    "updatedAt": time.time(),
+                },
+            )
+            return 1
+
+        archived: list[str] = []
+        errors: list[dict[str, str]] = []
+        total = len(stale_dirs)
+        for idx, ep_dir in enumerate(stale_dirs, 1):
+            slug = ep_dir.name
+            if not ep_dir.is_dir():
+                continue
+            # Re-check freshness right before compressing in case the user just accessed it
+            if time.time() - get_folder_last_access(ep_dir) < archive_days * 86400.0:
+                continue
+            _write_archive_status(
+                results_dir,
+                {
+                    "pid": os.getpid(),
+                    "state": "running",
+                    "index": idx,
+                    "total": total,
+                    "currentSlug": slug,
+                    "archivedCount": len(archived),
+                    "archived": archived,
+                    "errors": errors,
+                    "archiveDays": archive_days,
+                    "updatedAt": time.time(),
+                },
+            )
+            try:
+                archive_episode_dir(ep_dir, zstd_level=ARCHIVE_ZSTD_LEVEL)
+                archived.append(slug)
+            except Exception as exc:
+                errors.append({"slug": slug, "error": str(exc)})
+            _write_archive_status(
+                results_dir,
+                {
+                    "pid": os.getpid(),
+                    "state": "running",
+                    "index": idx,
+                    "total": total,
+                    "currentSlug": None,
+                    "archivedCount": len(archived),
+                    "archived": archived,
+                    "errors": errors,
+                    "archiveDays": archive_days,
+                    "updatedAt": time.time(),
+                },
+            )
+
+        _write_archive_status(
+            results_dir,
+            {
+                "pid": os.getpid(),
+                "state": "error" if errors else "done",
+                "index": total,
+                "total": total,
+                "currentSlug": None,
+                "archivedCount": len(archived),
+                "archived": archived,
+                "errors": errors,
+                "archiveDays": archive_days,
+                "updatedAt": time.time(),
+            },
+        )
+        return 1 if errors else 0
+    finally:
+        _release_archive_lock(lock_fh, results_dir)
+
+
+def spawn_background_archiver(
+    results_dir: Path,
+    archive_days: float = DEFAULT_ARCHIVE_DAYS,
+) -> tuple[bool, str]:
+    """Spawn a detached background archiver process that survives TUI exit."""
+    if not results_dir.is_dir() or archive_days <= 0:
+        return (False, "none")
+
+    existing = read_archive_status(results_dir)
+    if existing and existing.get("state") == "running":
+        return (True, "attached")
+
+    stale_dirs = find_stale_episode_dirs(results_dir, archive_days=archive_days)
+    if not stale_dirs:
+        return (False, "none")
+    if not detect_archive_backend():
+        return (False, "no-backend")
+
+    cmd = [
+        sys.executable,
+        str(Path(__file__).resolve()),
+        "--results-dir",
+        str(results_dir),
+        "--archive-days",
+        str(archive_days),
+        "--archive-daemon",
+    ]
+    popen_kwargs: dict[str, Any] = {
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "close_fds": True,
+    }
+    if platform.system().lower() == "windows":
+        popen_kwargs["creationflags"] = (
+            getattr(subprocess, "DETACHED_PROCESS", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        )
+    else:
+        popen_kwargs["start_new_session"] = True
+
+    subprocess.Popen(cmd, **popen_kwargs)
+    return (True, "spawned")
+
+
 def load_episodes(results_dir: Path) -> list[dict[str, Any]]:
     if not results_dir.is_dir():
         return []
@@ -819,7 +1087,8 @@ def build_tui_app(
                 lines.append(f"  {desc}\n", style=MOCHA["text"])
             days_lbl = _format_archive_days(archive_days)
             lines.append(
-                f"\n  Auto-archive: folders idle > {days_lbl} compress to .tar.zst (zstd -{ARCHIVE_ZSTD_LEVEL}).\n",
+                f"\n  Auto-archive: folders idle > {days_lbl} compress in a detached background process\n"
+                f"  (.tar.zst, zstd -{ARCHIVE_ZSTD_LEVEL}) that keeps finishing even if you quit the TUI.\n",
                 style=MOCHA["teal"],
             )
             lines.append("  Press Esc or ? to close", style=MOCHA["subtext"])
@@ -1055,8 +1324,10 @@ def build_tui_app(
             self.last_action_ok = True
             self.is_working = False
             self.busy_slugs: set[str] = set()
+            self._bg_archiving_slug: str | None = None
+            self._bg_last_archived_count = 0
+            self._bg_watching = False
             self._io_lock = threading.Lock()
-            self._cancel_event = threading.Event()
 
         def compose(self) -> ComposeResult:
             yield Static(id="top-bar")
@@ -1098,12 +1369,14 @@ def build_tui_app(
             self._populate_table()
             self._refresh_all()
             self.set_interval(1.0, self._render_top_bar)
+            self.set_interval(0.5, self._poll_bg_archive_status)
             table.focus()
             if self.auto_archive_enabled and self.archive_days > 0:
-                self.run_worker(self._auto_archive_worker, thread=True, exclusive=False, name="auto-archive")
+                self.run_worker(self._launch_bg_archiver_worker, thread=True, exclusive=False, name="spawn-archiver")
 
         def on_unmount(self) -> None:
-            self._cancel_event.set()
+            # Detached background archiver intentionally keeps running until finished!
+            pass
 
         def current_episode(self) -> dict[str, Any] | None:
             if 0 <= self.selected_idx < len(self.filtered_episodes):
@@ -1138,69 +1411,91 @@ def build_tui_app(
             self._populate_table()
             self._refresh_all()
 
-        def _auto_archive_worker(self) -> None:
-            stale_dirs = find_stale_episode_dirs(self.results_dir, archive_days=self.archive_days)
-            if not stale_dirs:
+        def _launch_bg_archiver_worker(self) -> None:
+            try:
+                started, reason = spawn_background_archiver(self.results_dir, archive_days=self.archive_days)
+            except Exception as exc:
+                self.call_from_thread(self._set_status, False, False, f"Bg archiver err:\n{str(exc)[:28]}")
                 return
-            if not self.archive_backend:
-                self.call_from_thread(
-                    self._set_status,
-                    False,
-                    False,
-                    "zstd unavailable:\ncannot auto-archive",
-                )
+            if reason == "no-backend":
+                self.call_from_thread(self._set_status, False, False, "zstd unavailable:\ncannot auto-archive")
+                return
+            if started:
+                self.call_from_thread(self._on_bg_archiver_started, reason)
+
+        def _on_bg_archiver_started(self, reason: str) -> None:
+            self._bg_watching = True
+            self._bg_last_archived_count = 0
+            self.is_working = True
+            label = "Resumed bg archiving" if reason == "attached" else "Archiving idle folders"
+            self.last_action_msg = f"{label}\n(bg zstd -{ARCHIVE_ZSTD_LEVEL}; safe to quit)"
+            self._render_kpis()
+            self._poll_bg_archive_status()
+
+        def _poll_bg_archive_status(self) -> None:
+            status = read_archive_status(self.results_dir)
+            if not status:
+                if self._bg_watching:
+                    self._bg_watching = False
+                    if self._bg_archiving_slug:
+                        self.busy_slugs.discard(self._bg_archiving_slug)
+                        self._bg_archiving_slug = None
+                    self.is_working = bool(self.busy_slugs)
+                    self._reload_episodes_preserving_selection()
                 return
 
-            archived_count = 0
-            error_msg = ""
-            total = len(stale_dirs)
-            for idx, ep_dir in enumerate(stale_dirs, 1):
-                if self._cancel_event.is_set():
-                    break
-                slug = ep_dir.name
-                self.call_from_thread(self._mark_slug_busy, slug, True)
-                self.call_from_thread(
-                    self._set_status,
-                    True,
-                    True,
-                    f"Archiving {idx}/{total} (zstd -{ARCHIVE_ZSTD_LEVEL}):\n{slug[:26]}",
-                )
-                try:
-                    with self._io_lock:
-                        if not ep_dir.is_dir():
-                            continue
-                        # Re-check freshness under lock in case the user just accessed it
-                        if time.time() - get_folder_last_access(ep_dir) < self.archive_days * 86400.0:
-                            continue
-                        archive_episode_dir(ep_dir, zstd_level=ARCHIVE_ZSTD_LEVEL, cancel_event=self._cancel_event)
-                    archived_count += 1
-                    self.call_from_thread(self._reload_episodes_preserving_selection)
-                except InterruptedError:
-                    break
-                except Exception as exc:
-                    error_msg = str(exc)
-                finally:
-                    self.call_from_thread(self._mark_slug_busy, slug, False)
+            state = status.get("state")
+            if state == "running":
+                self._bg_watching = True
+                cur_slug = status.get("currentSlug")
+                idx = int(status.get("index", 0))
+                total = int(status.get("total", 0))
+                arch_cnt = int(status.get("archivedCount", 0))
 
-            if self._cancel_event.is_set():
+                slug_changed = cur_slug != self._bg_archiving_slug
+                if self._bg_archiving_slug and self._bg_archiving_slug != cur_slug:
+                    self.busy_slugs.discard(self._bg_archiving_slug)
+                if cur_slug:
+                    self.busy_slugs.add(cur_slug)
+                self._bg_archiving_slug = cur_slug
+
+                self.is_working = True
+                self.last_action_ok = True
+                if cur_slug and total > 0:
+                    self.last_action_msg = f"Archiving {idx}/{total} (bg):\n{cur_slug[:26]}"
+                else:
+                    self.last_action_msg = f"Archiving in bg ({arch_cnt}/{total})\n(safe to quit TUI)"
+
+                if arch_cnt != self._bg_last_archived_count:
+                    self._bg_last_archived_count = arch_cnt
+                    self._reload_episodes_preserving_selection()
+                elif slug_changed:
+                    self._populate_table()
+                    self._render_kpis()
+                    self._render_inspector()
+                else:
+                    self._render_kpis()
                 return
-            if error_msg:
-                self.call_from_thread(
-                    self._set_status,
-                    False,
-                    False,
-                    f"Archive err ({archived_count}/{total}):\n{error_msg[:28]}",
-                )
-            elif archived_count > 0:
-                days_lbl = _format_archive_days(self.archive_days)
-                self.call_from_thread(
-                    self._set_status,
-                    True,
-                    False,
-                    f"Auto-archived {archived_count} folder(s)\n(idle > {days_lbl}, zstd -{ARCHIVE_ZSTD_LEVEL})",
-                )
-            else:
-                self.call_from_thread(self._set_working, False)
+
+            if state in ("done", "error"):
+                if self._bg_archiving_slug:
+                    self.busy_slugs.discard(self._bg_archiving_slug)
+                    self._bg_archiving_slug = None
+                self._bg_watching = False
+                self.is_working = bool(self.busy_slugs)
+                arch_cnt = int(status.get("archivedCount", 0))
+                total = int(status.get("total", 0))
+                errors = status.get("errors") or []
+                if errors:
+                    first_err = errors[0].get("error", "unknown") if isinstance(errors[0], dict) else str(errors[0])
+                    self.last_action_ok = False
+                    self.last_action_msg = f"Archive err ({arch_cnt}/{total}):\n{first_err[:28]}"
+                elif arch_cnt > 0:
+                    days_lbl = _format_archive_days(self.archive_days)
+                    self.last_action_ok = True
+                    self.last_action_msg = f"Auto-archived {arch_cnt} folder(s)\n(idle > {days_lbl}, zstd -{ARCHIVE_ZSTD_LEVEL})"
+                _clear_archive_status(self.results_dir)
+                self._reload_episodes_preserving_selection()
 
         def _unarchive_worker(self, slug: str, archive_path: Path) -> None:
             self.call_from_thread(self._mark_slug_busy, slug, True)
@@ -1909,6 +2204,11 @@ def main() -> None:
         help="Run a one-shot auto-archive pass for idle folders and exit (non-interactive).",
     )
     parser.add_argument(
+        "--archive-daemon",
+        action="store_true",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
         "--unarchive",
         default=None,
         metavar="SLUG",
@@ -1934,6 +2234,9 @@ def main() -> None:
 
     results_dir = resolve_results_dir(args.results_dir)
     archive_days = resolve_archive_days(args.archive_days)
+
+    if args.archive_daemon:
+        sys.exit(run_archive_daemon(results_dir, archive_days=archive_days))
 
     if args.archive:
         archived, errors = auto_archive_stale_episodes(results_dir, archive_days=archive_days)

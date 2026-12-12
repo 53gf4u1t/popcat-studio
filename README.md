@@ -179,7 +179,7 @@ By default, Popcat Studio stores all episode folders and `.tar.zst` archives in 
 | **Linux / Unix** | `${XDG_DATA_HOME:-~/.local/share}/popcat-studio/Results` |
 | **Windows** | `%LOCALAPPDATA%\popcat-studio\Results` |
 
-When the Export TUI starts, any episode folder whose last-accessed time is older than **1 day** is automatically compressed in the background into `<slug>.tar.zst` (`zstd` level 19). Archived episodes show up as **Archived** in the preview pane — press `Enter` to unarchive them on demand (they automatically re-archive after another 1 day idle), or press `x` / `Delete` to permanently delete an active folder or archive.
+When the Export TUI starts, any episode folder whose last-accessed time is older than **1 day** is automatically compressed in a **detached background process** into `<slug>.tar.zst` (`zstd` level 19) so the TUI launches immediately and stays responsive — even if you quit the TUI early, the background archiver finishes compressing automatically and stops on its own. Archived episodes show up as **Archived** in the preview pane — press `Enter` to unarchive them on demand (they automatically re-archive after another 1 day idle), or press `x` / `Delete` to permanently delete an active folder or archive.
 
 <details>
 <summary><strong>TUI keyboard shortcuts & environment variables</strong></summary>
