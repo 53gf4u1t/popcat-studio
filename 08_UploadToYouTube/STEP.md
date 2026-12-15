@@ -6,8 +6,8 @@ Prepare all YouTube Studio upload fields (`title`, viewer-facing `description`, 
 1. **DO NOT Attempt API Upload or Publish**:
    - Step 08 must **never** attempt to upload or publish the video via API.
    - Instead, it pre-writes every field the user needs into `Results/<video_id>/08_youtube_upload.json` right alongside `final_video.mp4` and `thumbnail.png`.
-2. **Short Mobile-Proof Titles (`<= 55 chars`) & Search-Optimized Descriptions**:
-   - Titles must be concise (`<= 52–55 chars`, `5–9 words`), blending a curiosity hook with search-friendly keywords so they never get cut off on the mobile Shorts feed (e.g., `"The Glitch That Made a $24 Million Book"`, `"Why the 'NULL' License Plate Costs Thousands in Fines"`).
+2. **Short Mobile-Proof Titles (`<= 55 chars`), Emotional Hooks, & Search-Optimized Descriptions**:
+   - Titles must be concise (`<= 52–55 chars`, `5–9 words`), blending the episode's immediate emotional trigger (`curiosity`, `awe`, `surprise`, `humor`, or `mild_outrage`) with search-friendly keywords so they never get cut off on the mobile Shorts feed (e.g., `"The Glitch That Made a $24 Million Book"`, `"Why the 'NULL' License Plate Costs Thousands in Fines"`).
    - Descriptions include the viewer hook, a 2-sentence search-keyword summary of the real-world event/mechanism, a Like & Subscribe CTA sentence (`"If you enjoyed this story, hit Like and Subscribe to Bob the Popcat (@bobthepopcat101) for more animated stories about bizarre loopholes, broken math, and hidden financial glitches!"`), followed by chapters, references, and hashtags.
    - All text in `title`, `titleOptions`, `description`, `tags`, and `tagsCommaSeparated` must be 7-bit printable ASCII (`0x20..0x7E` plus `\n`) with zero emojis or angle brackets (`<` / `>`).
 3. **Interactive Clipboard Export & Archive TUI (`popcat export` / `uv run popcat export`)**:

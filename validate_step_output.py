@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 VALID_BGM_MOODS = {"playful_mischief", "curious_wonder", "tense_unraveling"}
+VALID_EMOTIONAL_TRIGGERS = {"curiosity", "awe", "surprise", "humor", "mild_outrage"}
 VALID_PHASES = {"cold_open", "bob_parable", "real_world_reveal", "snap_payoff"}
 VALID_ACCESSORIES = {
     "none",
@@ -83,8 +84,21 @@ def validate_step_01(episode_dir: Path) -> list[str]:
         "whyItWins",
         "runnerUpSummary",
     }
-    if not check_exact_keys(data, "01_topic.json", required, set(), errors):
+    if not check_exact_keys(
+        data,
+        "01_topic.json",
+        required,
+        {"emotionalTrigger", "viewerReactionTarget"},
+        errors,
+    ):
         return errors
+
+    if "emotionalTrigger" in data and data.get("emotionalTrigger") not in VALID_EMOTIONAL_TRIGGERS:
+        errors.append(
+            f"01_topic.json.emotionalTrigger must be one of {sorted(VALID_EMOTIONAL_TRIGGERS)}, got {data.get('emotionalTrigger')!r}."
+        )
+    if "viewerReactionTarget" in data:
+        require_nonempty_str(data, "viewerReactionTarget", "01_topic.json", errors)
 
     slug = require_nonempty_str(data, "videoSlug", "01_topic.json", errors)
     if slug and slug != episode_dir.name:
@@ -145,9 +159,25 @@ def validate_step_02(episode_dir: Path) -> list[str]:
         data,
         "02_research_and_ideation.json",
         {"verifiedMechanism", "bobToRealityMapping", "castAndSetting", "sceneBySceneDraft"},
-        {"loopBridge"},
+        {"loopBridge", "emotionalArc"},
         errors,
     )
+
+    if "emotionalArc" in data:
+        ea = data.get("emotionalArc")
+        if check_exact_keys(
+            ea,
+            "02_research_and_ideation.json.emotionalArc",
+            {"primaryTrigger", "openingSpike", "midStoryTurn", "payoffSpike"},
+            set(),
+            errors,
+        ):
+            if ea.get("primaryTrigger") not in VALID_EMOTIONAL_TRIGGERS:
+                errors.append(
+                    f"02_research_and_ideation.json.emotionalArc.primaryTrigger must be one of {sorted(VALID_EMOTIONAL_TRIGGERS)}, got {ea.get('primaryTrigger')!r}."
+                )
+            for k in ("openingSpike", "midStoryTurn", "payoffSpike"):
+                require_nonempty_str(ea, k, "02_research_and_ideation.json.emotionalArc", errors)
 
     if "loopBridge" in data:
         lb = data.get("loopBridge")
@@ -262,9 +292,14 @@ def validate_step_03(episode_dir: Path) -> list[str]:
         data,
         "03_storyboard.json",
         {"videoSlug", "title", "estimatedDurationSec", "bgmMood", "cast", "beats"},
-        {"seamlessLoop", "loopBridge"},
+        {"seamlessLoop", "loopBridge", "emotionalTrigger"},
         errors,
     )
+
+    if "emotionalTrigger" in data and data.get("emotionalTrigger") not in VALID_EMOTIONAL_TRIGGERS:
+        errors.append(
+            f"03_storyboard.json.emotionalTrigger must be one of {sorted(VALID_EMOTIONAL_TRIGGERS)}, got {data.get('emotionalTrigger')!r}."
+        )
 
     if "seamlessLoop" in data and not isinstance(data.get("seamlessLoop"), bool):
         errors.append("03_storyboard.json.seamlessLoop must be a boolean.")
@@ -329,10 +364,14 @@ def validate_step_03(episode_dir: Path) -> list[str]:
                 "phrases",
                 "stageTimeline",
             },
-            {"voice", "rate", "seedOffset"},
+            {"voice", "rate", "seedOffset", "emotionalBeat", "ttsInstruct"},
             errors,
         ):
             continue
+        if "emotionalBeat" in beat:
+            require_nonempty_str(beat, "emotionalBeat", bp, errors)
+        if "ttsInstruct" in beat:
+            require_nonempty_str(beat, "ttsInstruct", bp, errors)
         if beat.get("index") != b_idx:
             errors.append(f"{bp}.index must equal {b_idx}.")
         require_nonempty_str(beat, "id", bp, errors)

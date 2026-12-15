@@ -16,9 +16,10 @@ Run targeted web searches on the topic in `01_topic.json` to find:
 2. **Correcting Any Rough-Outline Myths**:
    - Check whether Step 01's rough outline took any inaccurate shortcuts.
    - If the real mechanism works slightly differently than the rough outline assumed, update the story logic so **Bob's story reflects how the trick actually works**.
-3. **Split Real-World Facts Into Two Non-Overlapping Buckets (Opening Hook vs. Final Kicker!)**:
-   - **Opening Real-World Hook Facts**: The immediate, jaw-dropping real-world premise/shock that matches the title and sparks genuine disbelief (*how/why on earth does that work?*)—kept ultra-clean with minimal proper nouns.
-   - **Unspoiled Final Kicker Facts**: A **separate**, crazy real-world consequence, twist, aftermath, or scale detail held back solely for the ending so the ending **never repeats** what was already said in the opening!
+3. **Mine for Emotional Leverage & Split Real-World Facts Into Two Non-Overlapping Buckets (Opening Hook vs. Final Kicker!)**:
+   - **Research for Visceral Reaction (NEVER Passive Info!)**: Actively hunt for the verified detail that hits the episode's `emotionalTrigger` hardest—the exact hidden cost/unfairness hitting everyday people (`mild_outrage`), the jaw-dropping scale contrast (`awe`), the crispest expectation reversal (`surprise`), the funniest real-world irony/backfire (`humor`), or the most relatable daily mystery (`curiosity`).
+   - **Opening Real-World Hook Facts**: The immediate, jaw-dropping real-world premise/shock that matches the title and fires `emotionalTrigger` inside 3 seconds—kept ultra-clean with minimal proper nouns.
+   - **Unspoiled Final Kicker Facts**: A **separate**, crazy real-world consequence, twist, aftermath, or scale detail held back solely for the ending so the ending **never repeats** what was already said in the opening—and lands a second sharp emotional hit right as it loops!
 
 ---
 
@@ -99,6 +100,12 @@ Write your complete JSON object directly to `Results/<video_id>/02_research_and_
     "closingLine": "Exact trailing clause of the final scene's draftSpokenText (ending on comma or em-dash, e.g., 'which is why every time your call freezes,')",
     "openingLine": "Exact opening clause of Scene 0's draftSpokenText (e.g., 'your microwave is blasting 1,000 watts behind a door full of holes.')",
     "combinedSentence": "closingLine + ' ' + openingLine verified as one seamless, natural sentence."
+  },
+  "emotionalArc": {
+    "primaryTrigger": "curiosity | awe | surprise | humor | mild_outrage",
+    "openingSpike": "Immediate 3-second visceral reaction sparked in Scene 0 (never passive trivia).",
+    "midStoryTurn": "Emotional escalation or reversal inside Bob's world (smugness -> panic, disbelief -> awe, etc.).",
+    "payoffSpike": "Sharp final emotional hit (irony, awe, humor, or mild outrage) right before looping back to Scene 0."
   }
 }
 ```

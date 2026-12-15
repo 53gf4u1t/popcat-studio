@@ -12,9 +12,11 @@ Your job is to **audit every option**, filter out weak/boring/disguised-lecture 
 
 Do **not** judge based on narrow topic boxes—science, physics, biology, psychology, illusions, everyday mysteries, tech, economics, or weird laws are all great. Judge every option on whether a real viewer scrolling YouTube will **stop in 2 seconds**, **search for or click this topic**, and **stay hooked through a tight `~60–85 second` (`1:00–1:25`) video**:
 
-### 1. Real-World Hook Speed, Search Appeal & Curiosity Gap (30 pts)
+### 1. Immediate Emotional Trigger, Hook Speed & Search Appeal (30 pts)
+- **Immediate Emotional Reaction (Anti-Passive-Info Gate)**:
+  - Does `coldOpenHook` trigger a strong, immediate visceral reaction—**`curiosity`, `awe`, `surprise`, `humor`, or `mild_outrage`**—within the first `3 seconds`, rather than passively delivering information or trivia (*"Did you know..."*, *"Here's how X works..."*)? Heavily penalize or reject any candidate whose reaction is merely *"mildly interesting encyclopedia fact."*
 - **Immediate Real-World Hook (`<= 18–20 words` in Beat 0, Zero Filler)**:
-  - Does `coldOpenHook` immediately deliver the wild **real-world** absurdity/phenomenon promised by the title within `12–20 words` (`<= 6 seconds`), followed naturally by the genuine disbelief question (*how/why does that even work?*)—without spoiling the answer?
+  - Does `coldOpenHook` immediately deliver the wild **real-world** absurdity/phenomenon promised by the title within `12–20 words` (`<= 6 seconds`), followed naturally by the genuine disbelief reaction it sparks—without spoiling the answer?
   - **Searchable Everyday Curiosity**: Favor titles & topics built around high-curiosity searchable questions/phenomena (*"Why..."*, *"How..."*, familiar everyday concepts with a shocking twist) over obscure proper names nobody searches for.
   - **Anti-Template Check**: Reject or rewrite stiff, copy-pasted Mad-Libs openings or robotic transition slogans (*never* force stock phrases like `"Let's test it on Bob"`).
 
@@ -39,11 +41,13 @@ Do **not** judge based on narrow topic boxes—science, physics, biology, psycho
    - Rank all 5 options from `#1` (strongest) to `#5` (weakest).
    - For each option, give a concise, honest critique of what works, what falls flat (e.g., if a hook spoils too much or a parable feels too academic), and why it earned its rank.
 2. **Final Refined `#1` Winner (`01_topic.json` payload — STRICT CANONICAL SCHEMA, NO EXTRA OR RENAMED KEYS)**:
-   - Take the `#1` winning option, tighten its hook or story turns if you spot any way to make it punchier, and output a clean JSON object with these **EXACT 12 top-level keys** (enforced by `Framework/validate_step_output.py --step 01`):
+   - Take the `#1` winning option, tighten its hook or story turns if you spot any way to make it punchier, and output a clean JSON object with these **EXACT canonical keys** (enforced by `validate_step_output.py --step 01`):
      - `videoSlug`: `"YYYY-MM-DD_<short_slug>"`
      - `title`: **Short, mobile-proof, search-friendly title (`<= 52 characters`, `5–9 words`)**. Reject and rewrite any long textbook-style title into a sharp `<= 52 char` hook + search keyword title.
      - `titleOptions`: Array of `3` alternative `<= 55 char` pure-ASCII YouTube Shorts titles (starting with `title`)
      - `domain`: General area of interest (`string`)
+     - `emotionalTrigger`: One of `"curiosity" | "awe" | "surprise" | "humor" | "mild_outrage"`
+     - `viewerReactionTarget`: The immediate 3-second gut reaction this Short triggers (`string`)
      - `bgmMood`: One of `"playful_mischief"`, `"curious_wonder"`, or `"tense_unraveling"`
      - `inspirationSeed`: Seed source (`string`)
      - `coreMechanism`: The real mechanism being explained (`string`)

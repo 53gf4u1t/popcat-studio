@@ -16,7 +16,7 @@ Your job in **Step 06** is to inspect the **entire assembled episode across scen
 ## 2. What You Must Audit Across the Full Episode
 
 ### A. Character & Costume Continuity Across Scenes
-- **Cast Identity Consistency**: Check `cast` in `04_timing.json`. Does **Bob** (and each secondary Popcat like **David**, **Kevin**, **Alice**) keep their assigned `badgeColor`, name spelling, and defining `accessories` across consecutive scenes when they are in the same storyline role?
+- **Cast Identity & Emotional Arc Consistency**: Check `cast` and `emotionalTrigger` in `04_timing.json`. Does **Bob** (and each secondary Popcat like **David**, **Kevin**, **Alice**) keep their assigned `badgeColor`, name spelling, and defining `accessories` across consecutive scenes while clearly selling the episode's emotional escalation (`openingSpike` $\rightarrow$ `midStoryTurn` $\rightarrow$ `payoffSpike`)?
 - Flag any jarring inconsistency where Scene `k` gives David a green badge and `visor`, and Scene `k+1` (continuing the exact same skit) suddenly gives David a blue badge and no visor without any narrative reason!
 
 ### B. Recurring Prop & Setting Continuity

@@ -13,10 +13,11 @@ Your job is to transform the `sceneBySceneDraft` into the final, production-read
 - **The Golden Rule of Animated Writing**: We have 60fps animation to show *where Bob walks, what prop he holds, and who he talks to*. **NEVER waste spoken words describing physical actions, stage blocking, or speech attribution that the viewer can already see on screen!**
   - ❌ **BAD (Wordy Audio-Description / Stage Blocking)**: *"Bob nudges a grocery cart buried under 12,000 cups of pudding up to the register. He looks at the stunned cashier and says, 'I'm not hungry—I'm buying lifetime first-class tickets!' Then he sprints back to the store and stares at the label."*
   - ✅ **GOOD (Concise Thought, Emotion, & Sharp Info)**: *"Bob just paid $3,000 for 12,000 cups of cheap pudding—to get lifetime first-class flights! Everyone thought he lost his mind. But Bob spotted a fatal math error on the lid: every 25-cent barcode is worth $2.50 in airline miles."*
-- **What Every Spoken Sentence Must Do (The 3 Allowed Functions of `tts`)**:
+- **What Every Spoken Sentence Must Do (Immediate Emotional Trigger + 3 Allowed Functions of `tts`)**:
+  - **NEVER Passively Deliver Information**: High-performing Shorts make the viewer *feel* something inside 3 seconds—**`curiosity`**, **`awe`**, **`surprise`**, **`humor`**, or **`mild_outrage`**—and ride emotional turns all the way to the loop! Reject dry, neutral narrator sentences that merely inform without tension, contrast, or attitude.
   1. **Internal Thoughts & Scheming Logic**: What Bob (or David/Kevin) is secretly calculating, plotting, or assuming inside his head.
-  2. **Emotions & Stakes**: Smug confidence, greed, petty rivalry, sudden dread, or the gut-drop realization when a scheme backfires.
-  3. **Crisp, Straight-to-the-Point Information**: The exact rule, loophole, math flip, or real-world fact—stated with zero throat-clearing or repetition.
+  2. **Emotions & Stakes**: Immediate visceral triggers—incredulity, mild outrage, smugness, greed, petty rivalry, sudden dread, awe, or comedic panic.
+  3. **Crisp, High-Contrast Information**: The exact rule, loophole, math flip, or real-world fact—framed for maximum surprise/reaction with zero throat-clearing or repetition.
 - **Natural 3-Part Story Flow (Keep the Idea — NEVER Force Canned Catchphrases!)**:
   1. **Real-World Absurdity + Genuine Disbelief (`Beat 0`, plus `Beat 1` if needed — `~8–12s`)**: Open immediately on the wild real-world fact/phenomenon promised by the title, followed naturally by the human disbelief question it sparks (*how/why does that even work?*). Vary how you open naturally based on the topic—never force `"In [Year], one man..."` on every video.
   2. **Organic Bridge into Bob's World & Visual Breakdown (`~4–5` beats, `~40–55s` — The Heart of the Video)**: Glide smoothly into **Bob's** everyday scenario (**Bob** + **David, Kevin, Max, Alice**) so Bob's internal thoughts, emotions, and `1–2` crisp animated visual/diagram pop-ins make the mechanism click effortlessly. **STRICT BAN** on robotic, recurring transition slogans (never copy-paste `"Let's test it on Bob"`, `"Watch Bob try it"`, etc.) and **STRICT BAN** on `"Bob aka Real Person"` dual-naming!
@@ -115,6 +116,7 @@ Write `Results/<video_id>/03_storyboard.json` with these **EXACT top-level and b
 - `title`: `string` (`<= 52 characters`, `5–9 words`, search-friendly & mobile-proof)
 - `estimatedDurationSec`: `number`
 - `bgmMood`: `"playful_mischief" | "curious_wonder" | "tense_unraveling"`
+- `emotionalTrigger`: `"curiosity" | "awe" | "surprise" | "humor" | "mild_outrage"` (locks the episode's visceral reaction target and auto-selects the matching expressive `ryan` Qwen3-TTS vocal energy in Step 04!)
 - `seamlessLoop`: `true` (enables tight `~0.10s` wrap silence in Step 04, continuous BGM in Step 05, and zero-outro seamless looping in Step 07)
 - `loopBridge`: `{ "closingLine": string, "openingLine": string, "combinedSentence": string }` — where `closingLine` MUST match the exact trailing words of `beats[-1].tts` and `openingLine` MUST match the exact opening words of `beats[0].tts` (enforced by `validate_step_output.py --step 03`!)
 - `cast`: Array of `{ "id": string, "name": string, "defaultAccessory": string, "defaultBadge": string, "badgeColor"?: string }`
@@ -122,6 +124,8 @@ Write `Results/<video_id>/03_storyboard.json` with these **EXACT top-level and b
   - `index`: `number` (`0 .. N-1`)
   - `id`: `string`
   - `phase`: `"cold_open" | "bob_parable" | "real_world_reveal" | "snap_payoff"`
+  - `emotionalBeat` *(recommended)*: Short tag naming this beat's visceral reaction/turn (e.g., `"immediate_disbelief"`, `"smug_greed"`, `"panic_spike"`, `"lightbulb_awe"`, `"mild_outrage_twist"`) so Step 05 builders amplify the matching visual/Popcat acting!
+  - `ttsInstruct` *(optional)*: Subtle per-beat `ryan` vocal delivery cue only when a specific climax/twist beat needs a sharper shift (e.g. incredulous disbelief or dry comedic deadpan)—otherwise omit to inherit the storyboard's `emotionalTrigger` preset cleanly.
   - `headerTitle`: `string` (`""` on Beat 0 when using Option A Top Hook Scoreboard, `<= 24` chars otherwise)
   - `headerChip`: `string` (`<= 24` chars)
   - `accentColor`: `string` (e.g. `"gold"`, `"amber"`, `"emerald"`, `"red"`, `"blue"`)

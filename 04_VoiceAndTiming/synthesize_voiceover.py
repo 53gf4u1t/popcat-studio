@@ -25,6 +25,28 @@ DEFAULT_TTS_INSTRUCT = (
     "Fast-paced, energetic young male YouTube Shorts narrator, "
     "crisp conversational tone, slightly amused and upbeat."
 )
+EMOTIONAL_TTS_INSTRUCT_MAP = {
+    "curiosity": (
+        "Fast-paced, energetic young male YouTube Shorts narrator, "
+        "intrigued and inquisitive conversational tone, leaning in on mysteries and reveals."
+    ),
+    "awe": (
+        "Fast-paced, energetic young male YouTube Shorts narrator, "
+        "genuinely amazed and wonder-struck conversational tone, building punchy scale and awe."
+    ),
+    "surprise": (
+        "Fast-paced, energetic young male YouTube Shorts narrator, "
+        "sharp incredulous tone with crisp comedic disbelief on counter-intuitive twists."
+    ),
+    "humor": (
+        "Fast-paced, energetic young male YouTube Shorts narrator, "
+        "playful, amused, deadpan-witty conversational tone with lively comedic timing."
+    ),
+    "mild_outrage": (
+        "Fast-paced, energetic young male YouTube Shorts narrator, "
+        "fired-up, mildly indignant and incredulous conversational tone exposing an unfair trick."
+    ),
+}
 DEFAULT_TTS_LANG = "English"
 DEFAULT_TTS_SEED = 42
 DEFAULT_SAMPLE_RATE = 24000
@@ -669,8 +691,8 @@ def main():
     )
     parser.add_argument(
         "--instruct",
-        default=DEFAULT_TTS_INSTRUCT,
-        help="Locked channel narration style instruction for Qwen3-TTS.",
+        default=None,
+        help="Optional Qwen3-TTS narrator style override (defaults to the storyboard's emotionalTrigger preset or DEFAULT_TTS_INSTRUCT).",
     )
     parser.add_argument(
         "--rate",
@@ -718,6 +740,12 @@ def main():
     script_data = json.loads(storyboard_path.read_text(encoding="utf-8"))
     beats = script_data["beats"]
     force_beats = parse_only_beats(args.only_beats)
+    emotional_trigger = str(script_data.get("emotionalTrigger", "")).strip() or None
+    base_instruct = (
+        args.instruct
+        if args.instruct is not None
+        else EMOTIONAL_TTS_INSTRUCT_MAP.get(emotional_trigger or "", DEFAULT_TTS_INSTRUCT)
+    )
 
     if args.seamless_loop is not None:
         seamless_loop = bool(args.seamless_loop)
@@ -762,7 +790,7 @@ def main():
                     "voice": str(beat.get("voice", args.voice)),
                     "edge_voice": str(beat.get("edgeVoice", edge_v)),
                     "rate": str(beat.get("rate", args.rate)),
-                    "instruct": str(beat.get("ttsInstruct", args.instruct)),
+                    "instruct": str(beat.get("ttsInstruct", base_instruct)),
                     "seed_offset": int(beat.get("seedOffset", 0)),
                 }
             )
@@ -829,6 +857,11 @@ def main():
             "index": i,
             "id": beat_id,
             "phase": beat.get("phase", "parable"),
+            **(
+                {"emotionalBeat": str(beat["emotionalBeat"]).strip()}
+                if beat.get("emotionalBeat")
+                else {}
+            ),
             "headerTitle": beat.get("headerTitle", ""),
             "headerChip": beat.get("headerChip", ""),
             "accentColor": beat.get("accentColor", "amber"),
@@ -919,6 +952,8 @@ def main():
     }
     if script_data.get("loopBridge"):
         manifest["loopBridge"] = script_data["loopBridge"]
+    if emotional_trigger:
+        manifest["emotionalTrigger"] = emotional_trigger
 
     timing_path = out_dir / "04_timing.json"
     timing_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")

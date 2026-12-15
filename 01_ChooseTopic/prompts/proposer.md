@@ -22,7 +22,14 @@ Your **very first 2–3 `search_web` calls MUST search specifically for today's 
     - If a headline mentions a fine or tax bill, it might spark an idea about how billionaires use art appraisals or freeports to erase taxes.
   - You may also include independent ideas sparked during your exploration.
 - **Broad Curiosity & Searchable Everyday Appeal**: Go far beyond just finance or niche obscure capers! Actively explore **science, physics, biology, psychology, human perception/illusions, everyday engineering mysteries, weird laws, game theory, software bugs, and wild historical loopholes**—especially **"Why / How" mysteries and counter-intuitive phenomena** people actually search for and wonder about (e.g., why plane food tastes bland, why extra highway lanes slow traffic down, why `'NULL'` plates attract strangers' fines, why casinos or supermarkets use hidden psychological traps).
-- **Mandatory Mechanism Check**: Every candidate MUST have a genuine *"Wait—HOW or WHY does that work?"* mechanism underneath so Bob's simplified explanation adds real lightbulb clarity (avoid pure "guy bought X and sold Y" anecdotes where there is nothing counter-intuitive to unpack).
+- **Mandatory Mechanism + Immediate Emotional Trigger Check**:
+  - Every candidate MUST trigger an immediate gut reaction within 3 seconds—choose one explicit primary **`emotionalTrigger`** (`"curiosity"` | `"awe"` | `"surprise"` | `"humor"` | `"mild_outrage"`) rather than passively delivering trivia or dry information!
+    - `"curiosity"` — irresistible *"Wait—how/why does that even work?!"* everyday itch
+    - `"awe"` — jaw-dropping scale, elegance, or *"No way that's actually happening inside my pocket!"* wonder
+    - `"surprise"` — sharp expectation reversal (*"It's the exact opposite of what everyone assumes!"*)
+    - `"humor"` — comedic absurdity, audacious loophole, or hilarious real-world backfire
+    - `"mild_outrage"` — unfair everyday cost, hidden corporate cross-subsidy, or *"Wait—they're really allowed to do that to us?!"* indignation
+  - Every candidate MUST also have a genuine underlying mechanism so Bob's simplified explanation delivers a true lightbulb payoff (avoid pure "guy bought X and sold Y" anecdotes where there is nothing counter-intuitive to unpack).
 
 ---
 
@@ -61,12 +68,15 @@ For **each of the 5 options**, provide:
    - Always round sprawling numbers in titles (`"$24 Million"` instead of `"$23,698,655.93"`).
 2. **`inspirationSeed`**: Whether it was sparked by a specific news item from your search or independent brainstorming.
 3. **`coreMechanism`**: 1–2 sentences explaining the counter-intuitive real-world mechanism/paradox underneath (must genuinely require an explanation—not a trivial shopping trip!).
-4. **`coldOpenHook`**: The punchy opening real-world shock (`12–20 words`) + natural human disbelief question that hooks the viewer immediately without spoiling *how* it works.
-5. **`bgmMood`**: Choose the universal emotional backing track mood (`"playful_mischief"` | `"curious_wonder"` | `"tense_unraveling"`) that best fits the **core topic's domain and emotional arc** (**core topic domain always takes priority over minor subplot banter**—e.g., if the video explains a physics, biology, or everyday science mystery, choose `"curious_wonder"` even if Bob has a playful rivalry with Kevin!):
+4. **`emotionalTrigger` & `viewerReactionTarget`**:
+   - `emotionalTrigger`: One of `"curiosity" | "awe" | "surprise" | "humor" | "mild_outrage"`.
+   - `viewerReactionTarget`: One sharp sentence capturing the exact gut exclamation the viewer should feel inside 3 seconds (e.g., *"Wait—I'm paying for rich people's flights every time I use cash?!"* or *"Hold on, why doesn't a 1,000-watt microwave cook my face through those holes?!"*). Reject any topic whose only reaction is a polite *"Oh, neat fact."*
+5. **`coldOpenHook`**: The punchy opening real-world shock (`12–20 words`) + natural human reaction that fires `emotionalTrigger` immediately without spoiling *how* it works (NEVER open with passive trivia phrasing like *"Did you know..."* or *"Today we're looking at..."*).
+6. **`bgmMood`**: Choose the universal emotional backing track mood (`"playful_mischief"` | `"curious_wonder"` | `"tense_unraveling"`) that best fits the **core topic's domain and emotional arc** (**core topic domain always takes priority over minor subplot banter**—e.g., if the video explains a physics, biology, or everyday science mystery, choose `"curious_wonder"` even if Bob has a playful rivalry with Kevin!):
    - `"curious_wonder"` — warm, inquisitive science, physics, aerodynamics, biology, psychology, illusions, inventions, everyday *"Why/How"* mysteries, or mind-bending paradoxes.
    - `"playful_mischief"` — cheeky, clever rule-bending capers, financial/legal loopholes, audacious real-world exploits, tricksters, or petty schemes where *outsmarting a rule* IS the core topic.
    - `"tense_unraveling"` — focused suspense, ticking-clock chain reactions, engineering disasters, software/system meltdowns, runaway feedback loops, or schemes that catastrophically backfire.
-6. **`roughVideoOutline`**:
+7. **`roughVideoOutline`**:
    - Natural, unforced flow (`~60–85s` target, zero canned catchphrases):
      - **Real-World Opening**: The absurd real-world fact/phenomenon + natural disbelief question that sets the stakes right away.
      - **Bob's World & Visual Breakdown (`~40–55s`)**: How we bridge organically into **Bob** (and David/Kevin/Alice when helpful) acting out the simple everyday scenario + **1–2 crisp visual/diagram moments** that make *how/why* it works click effortlessly.

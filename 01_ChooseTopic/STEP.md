@@ -9,7 +9,7 @@ description: Discover, outline, critique, and rank 5 fresh video concepts using 
 ## Purpose
 Select a genuinely fascinating topic and lock its rough **Bob the Popcat** video outline before deep research begins.
 
-We never reject a topic because of its category—science, physics, biology, psychology, illusions, everyday mysteries, engineering, tech, software, economics, history, bizarre laws, or clever loopholes are all fair game **as long as the topic sparks a genuine *"Wait—how/why does that even work?!"* curiosity gap and searchable viewer interest**. We reject topics that are dry lectures OR pure surface-level anecdotes with no underlying mechanism for Bob to unpack.
+We never reject a topic because of its category—science, physics, biology, psychology, illusions, everyday mysteries, engineering, tech, software, economics, history, bizarre laws, or clever loopholes are all fair game **as long as the topic triggers an immediate visceral reaction (`curiosity`, `awe`, `surprise`, `humor`, or `mild_outrage`) and searchable viewer interest rather than passively delivering information**. We reject topics that feel like dry textbook trivia OR pure surface-level anecdotes with no underlying mechanism for Bob to unpack.
 
 ---
 

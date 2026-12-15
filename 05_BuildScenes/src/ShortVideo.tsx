@@ -14,6 +14,7 @@ export interface BeatTimingData {
   index: number;
   id: string;
   phase?: string;
+  emotionalBeat?: string;
   headerTitle?: string;
   headerChip?: string;
   accentColor?: string;
