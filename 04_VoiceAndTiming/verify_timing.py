@@ -7,13 +7,15 @@ import numpy as np
 import soundfile as sf
 
 
-MAX_SHORTS_DURATION_SEC = 167.5  # 167.5s voiceover cap + 2.5s silent Step 07 outro = 170.0s (2m 50s) total cap
+MAX_SHORTS_DURATION_SEC = 167.5  # 167.5s cap with 2.5s optional outro (170.0s cap in seamless-loop mode)
+MAX_SEAMLESS_LOOP_DURATION_SEC = 170.0
+MAX_LOOP_SEAM_SILENCE_SEC = 0.25
 
 
 def verify_episode_timing(
     episode_dir: Path,
     min_alignment_score: float = 0.72,
-    max_duration_sec: float = MAX_SHORTS_DURATION_SEC,
+    max_duration_sec: float | None = None,
 ) -> dict:
     timing_path = episode_dir / "04_timing.json"
     wav_path = episode_dir / "voiceover.wav"
@@ -39,6 +41,12 @@ def verify_episode_timing(
         }
 
     manifest = json.loads(timing_path.read_text(encoding="utf-8"))
+    seamless_loop = bool(manifest.get("seamlessLoop", False))
+    effective_max_dur = (
+        float(max_duration_sec)
+        if max_duration_sec is not None
+        else (MAX_SEAMLESS_LOOP_DURATION_SEC if seamless_loop else MAX_SHORTS_DURATION_SEC)
+    )
     audio_np, sr = sf.read(str(wav_path), dtype="float32")
     if audio_np.ndim > 1:
         audio_np = np.mean(audio_np, axis=1)
@@ -52,14 +60,26 @@ def verify_episode_timing(
         errors.append(
             f"Audio duration mismatch: voiceover.wav={wav_dur_sec}s vs 04_timing.json={manifest_dur_sec}s"
         )
-    if wav_dur_sec > max_duration_sec or manifest_dur_sec > max_duration_sec:
+    if wav_dur_sec > effective_max_dur or manifest_dur_sec > effective_max_dur:
         errors.append(
             f"DURATION LIMIT EXCEEDED: Episode audio is {max(wav_dur_sec, manifest_dur_sec):.3f}s, "
-            f"exceeding the strict 2m 50s ({max_duration_sec:.1f}s) YouTube Shorts cap "
+            f"exceeding the strict 2m 50s ({effective_max_dur:.1f}s) YouTube Shorts cap "
             f"(YouTube Shorts refuses clips > 3m 00s / 180s). Tighten 03_storyboard.json and re-synthesize."
         )
     if rms_amp < 0.015:
         errors.append(f"Master voiceover.wav is nearly silent (rms={rms_amp}).")
+
+    if seamless_loop:
+        pad_info = manifest.get("loopPaddingSec") or {}
+        seam_sec = round(
+            float(pad_info.get("leadInSec", 0.0)) + float(pad_info.get("tailOutSec", 0.0)),
+            3,
+        )
+        if seam_sec > MAX_LOOP_SEAM_SILENCE_SEC:
+            errors.append(
+                f"Seamless loop seam silence ({seam_sec}s) exceeds {MAX_LOOP_SEAM_SILENCE_SEC}s cap; "
+                f"re-run synthesize_voiceover.py with --seamless-loop."
+            )
 
     beats = manifest.get("beats", [])
     if not beats:
@@ -144,9 +164,10 @@ def verify_episode_timing(
     report = {
         "status": status,
         "sampleRate": sr,
+        "seamlessLoop": seamless_loop,
         "audioDurationSec": wav_dur_sec,
         "manifestDurationSec": manifest_dur_sec,
-        "maxAllowedDurationSec": max_duration_sec,
+        "maxAllowedDurationSec": effective_max_dur,
         "totalFrames": manifest.get("totalFrames", 0),
         "beatCount": len(beats),
         "peakAmplitude": peak_amp,
@@ -179,8 +200,8 @@ def main():
     parser.add_argument(
         "--max-duration-sec",
         type=float,
-        default=MAX_SHORTS_DURATION_SEC,
-        help="Maximum allowed episode duration in seconds (default 170.0s = 2m 50s for YouTube Shorts).",
+        default=None,
+        help="Maximum allowed episode duration in seconds (default 170.0s in seamless-loop mode, 167.5s with 2.5s outro).",
     )
     args = parser.parse_args()
 

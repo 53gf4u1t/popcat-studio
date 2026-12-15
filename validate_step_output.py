@@ -119,11 +119,13 @@ def validate_step_01(episode_dir: Path) -> list[str]:
         outline,
         "01_topic.json.roughVideoOutline",
         {"realWorldOpening", "bobsWorldAndVisualBreakdown", "unspoiledRealWorldKicker"},
-        set(),
+        {"loopBridgeIdea"},
         errors,
     ):
         for k in ("realWorldOpening", "bobsWorldAndVisualBreakdown", "unspoiledRealWorldKicker"):
             require_nonempty_str(outline, k, "01_topic.json.roughVideoOutline", errors)
+        if "loopBridgeIdea" in outline:
+            require_nonempty_str(outline, "loopBridgeIdea", "01_topic.json.roughVideoOutline", errors)
 
     runners = data.get("runnerUpSummary")
     if not isinstance(runners, list) or len(runners) != 4 or not all(isinstance(r, str) and r.strip() for r in runners):
@@ -143,9 +145,21 @@ def validate_step_02(episode_dir: Path) -> list[str]:
         data,
         "02_research_and_ideation.json",
         {"verifiedMechanism", "bobToRealityMapping", "castAndSetting", "sceneBySceneDraft"},
-        set(),
+        {"loopBridge"},
         errors,
     )
+
+    if "loopBridge" in data:
+        lb = data.get("loopBridge")
+        if check_exact_keys(
+            lb,
+            "02_research_and_ideation.json.loopBridge",
+            {"closingLine", "openingLine", "combinedSentence"},
+            set(),
+            errors,
+        ):
+            for k in ("closingLine", "openingLine", "combinedSentence"):
+                require_nonempty_str(lb, k, "02_research_and_ideation.json.loopBridge", errors)
 
     vm = data.get("verifiedMechanism")
     if check_exact_keys(
@@ -248,9 +262,24 @@ def validate_step_03(episode_dir: Path) -> list[str]:
         data,
         "03_storyboard.json",
         {"videoSlug", "title", "estimatedDurationSec", "bgmMood", "cast", "beats"},
-        set(),
+        {"seamlessLoop", "loopBridge"},
         errors,
     )
+
+    if "seamlessLoop" in data and not isinstance(data.get("seamlessLoop"), bool):
+        errors.append("03_storyboard.json.seamlessLoop must be a boolean.")
+
+    loop_bridge = data.get("loopBridge")
+    if loop_bridge is not None:
+        if check_exact_keys(
+            loop_bridge,
+            "03_storyboard.json.loopBridge",
+            {"closingLine", "openingLine", "combinedSentence"},
+            set(),
+            errors,
+        ):
+            for k in ("closingLine", "openingLine", "combinedSentence"):
+                require_nonempty_str(loop_bridge, k, "03_storyboard.json.loopBridge", errors)
 
     slug = require_nonempty_str(data, "videoSlug", "03_storyboard.json", errors)
     if slug and slug != episode_dir.name:
@@ -420,6 +449,26 @@ def validate_step_03(episode_dir: Path) -> list[str]:
         if expected_start != len(phrases):
             errors.append(
                 f"{bp}.stageTimeline ended at phrase {expected_start - 1}, expected {len(phrases) - 1}."
+            )
+
+    if data.get("seamlessLoop") is True and loop_bridge is None:
+        errors.append("03_storyboard.json: seamlessLoop=true requires a canonical loopBridge object.")
+
+    if isinstance(loop_bridge, dict) and beats:
+        def _norm_words(text: str) -> str:
+            return re.sub(r"[^a-z0-9']+", " ", text.lower()).strip()
+
+        first_tts_norm = _norm_words(str(beats[0].get("tts", "")))
+        last_tts_norm = _norm_words(str(beats[-1].get("tts", "")))
+        closing_norm = _norm_words(str(loop_bridge.get("closingLine", "")))
+        opening_norm = _norm_words(str(loop_bridge.get("openingLine", "")))
+        if closing_norm and not last_tts_norm.endswith(closing_norm):
+            errors.append(
+                "03_storyboard.json.loopBridge.closingLine must match the end of the final beat's tts."
+            )
+        if opening_norm and not first_tts_norm.startswith(opening_norm):
+            errors.append(
+                "03_storyboard.json.loopBridge.openingLine must match the start of Beat 0's tts."
             )
 
     return errors

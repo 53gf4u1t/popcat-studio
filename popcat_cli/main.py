@@ -422,6 +422,10 @@ def cmd_voice(args: argparse.Namespace) -> int:
         synth_cmd.extend(["--only-beats", args.only_beats])
     if args.force:
         synth_cmd.append("--force")
+    if args.seamless_loop is True:
+        synth_cmd.append("--seamless-loop")
+    elif args.seamless_loop is False:
+        synth_cmd.append("--no-seamless-loop")
 
     p1 = subprocess.run(synth_cmd, cwd=str(step_dir), capture_output=args.json, text=True)
     if p1.returncode != 0:
@@ -477,6 +481,12 @@ def cmd_assemble(args: argparse.Namespace) -> int:
 def cmd_render(args: argparse.Namespace) -> int:
     ep_dir = Path(args.episode_dir).expanduser().resolve()
     cmd = [sys.executable, str(REPO_ROOT / "07_RenderFinal" / "render_final.py"), "--episode-dir", str(ep_dir)]
+    if args.outro_sec is not None:
+        cmd.extend(["--outro-sec", str(args.outro_sec)])
+    if args.seamless_loop is True:
+        cmd.append("--seamless-loop")
+    elif args.seamless_loop is False:
+        cmd.append("--no-seamless-loop")
     proc = subprocess.run(cmd, capture_output=args.json, text=True)
     if args.json:
         rel_path = ep_dir / "07_release_info.json"
@@ -635,6 +645,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_voice.add_argument("--voice", default=None, help="Override speaker/voice ID")
     p_voice.add_argument("--only-beats", default=None, help="Comma-separated beat indices to re-synthesize")
     p_voice.add_argument("--force", action="store_true", help="Force re-synthesis of all beats")
+    p_voice.add_argument("--seamless-loop", action=argparse.BooleanOptionalAction, default=None, help="Override seamless end-to-start loop silence trimming")
     p_voice.add_argument("--json", action="store_true", help="Output structured JSON")
     p_voice.set_defaults(func=cmd_voice)
 
@@ -653,6 +664,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ren = sub.add_parser("render", help="Run Step 07 final 1080x1920 @ 60fps master render + ffprobe check")
     p_ren.add_argument("episode_dir", help="Path to Results/<video_id>")
+    p_ren.add_argument("--outro-sec", type=float, default=None, help="Override Like & Subscribe outro duration in seconds (0 for seamless loop)")
+    p_ren.add_argument("--seamless-loop", action=argparse.BooleanOptionalAction, default=None, help="Override seamless end-to-start loop mode")
     p_ren.add_argument("--json", action="store_true", help="Output structured JSON")
     p_ren.set_defaults(func=cmd_render)
 

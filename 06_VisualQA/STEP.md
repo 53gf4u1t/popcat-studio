@@ -4,7 +4,7 @@
 While Step 05's Per-Scene Critics guarantee that each individual `SceneXX.tsx` looks great in isolation, **Step 06** audits the **assembled full episode across scene boundaries** (`Scene 00` $\rightarrow$ `Scene 01` $\rightarrow$ ... $\rightarrow$ `Scene NN`) to guarantee:
 1. **Cast & Accessory Continuity**: Bob and secondary Popcats keep consistent accessories, badge colors, and visual identities across consecutive scenes.
 2. **Recurring Prop & Setting Consistency**: Because scenes in Step 05 are built in parallel by separate subagents, Step 06 verifies that recurring props (e.g., the same `$1 Lemonade Stand` or `$1M Painting` appearing in `Scene01`, `Scene02`, and `Scene04`) look visually consistent rather than changing style between scenes.
-3. **Clean Boundary Cuts & Audio Pacing**: Verifies zero visual glitches on scene cuts and ensures `<SfxCue>` sound effects don't collide across consecutive scene boundaries.
+3. **Clean Boundary Cuts, Seamless Loop Seam, & Audio Pacing**: Verifies zero visual glitches on scene cuts (including the wrap-around loop transition `Scene NN end -> Scene 00 start` in `continuity_manifest.json`) and ensures `<SfxCue>` sound effects don't collide across consecutive scene boundaries or the loop seam.
 
 ---
 

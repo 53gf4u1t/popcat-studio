@@ -111,6 +111,12 @@ def main():
         default=None,
         help="Optional channel BGM mood override ('playful_mischief', 'curious_wonder', 'tense_unraveling', a custom stem in public/bgm/, or 'none'). Defaults to 03_storyboard.json / 01_topic.json bgmMood.",
     )
+    parser.add_argument(
+        "--seamless-loop",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Enable seamless end-to-start loop audio/BGM handling in ShortVideo (auto-enabled when 04_timing.json sets seamlessLoop=true and no outro is appended).",
+    )
     args = parser.parse_args()
 
     episode_dir = Path(args.episode_dir).resolve()
@@ -207,6 +213,13 @@ def main():
     outro_frames = max(0, int(args.outro_frames)) if args.include_outro else 0
     composition_frames = total_frames + outro_frames
     include_outro_js = "true" if outro_frames > 0 else "false"
+    if outro_frames > 0:
+        seamless_loop = False
+    elif args.seamless_loop is not None:
+        seamless_loop = bool(args.seamless_loop)
+    else:
+        seamless_loop = bool(manifest.get("seamlessLoop", False))
+    seamless_loop_js = "true" if seamless_loop else "false"
     bgm_rel_path, bgm_label = resolve_bgm_public_path(episode_dir, args.bgm_mood)
     bgm_prop_js = json.dumps(bgm_rel_path) if bgm_rel_path else "null"
 
@@ -224,6 +237,7 @@ export const EpisodeVideo: React.FC = () => {{
       beats={{beats}}
       audioFile="voiceover.wav"
       bgmFile={{{bgm_prop_js}}}
+      seamlessLoop={{{seamless_loop_js}}}
       renderBeat={{renderEpisodeBeat}}
       includeOutro={{{include_outro_js}}}
       outroDurationFrames={{{outro_frames}}}
@@ -258,8 +272,9 @@ registerRoot(RemotionRoot);
         print(f"TYPESCRIPT ERROR during episode assembly:\n{tsc_res.stdout}\n{tsc_res.stderr}", file=sys.stderr)
         sys.exit(1)
 
+    mode_label = "seamless-loop" if seamless_loop else (f"outro={outro_frames}f" if outro_frames > 0 else "standard")
     print(
-        f"ASSEMBLED {len(beats)} scenes ({total_frames} story frames + {outro_frames} outro frames = {composition_frames} frames @ {fps}fps, bgm={bgm_label}) -> src/active_episode/entry_episode.tsx (TSC PASS)"
+        f"ASSEMBLED {len(beats)} scenes ({total_frames} story frames + {outro_frames} outro frames = {composition_frames} frames @ {fps}fps, bgm={bgm_label}, mode={mode_label}) -> src/active_episode/entry_episode.tsx (TSC PASS)"
     )
 
 

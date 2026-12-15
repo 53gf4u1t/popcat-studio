@@ -23,6 +23,7 @@ Popcat Studio turns coding agents (Claude Code, Antigravity, Codex, Cursor, Open
 
 ## Why It's Built This Way
 
+- **Seamless end-to-start looping** — Scripts bridge the final spoken clause straight back into Beat 0's opening words, Step 04 trims wrap-around silence to `~0.10s`, Step 05 keeps BGM continuous across the wrap seam, Step 06 audits the `SceneNN -> Scene00` loop cut, and Step 07 omits the outro card automatically (`--outro-sec 2.5` still available on demand) to push Average Percentage Viewed past 100%.
 - **Critic-gated quality** — Every creative and visual stage pairs a builder subagent with an independent critic subagent plus strict JSON schema validation ([`validate_step_output.py`](validate_step_output.py)).
 - **Parallel scene building + visual QA** — Each beat compiles into an isolated `SceneXX.tsx`, renders keyframe PNGs, gets inspected frame-by-frame, and passes a cross-scene continuity audit before master encoding.
 - **Cross-platform voice & fonts** — Uses the exact same **Qwen3-TTS 1.7B CustomVoice (`ryan`)** narrator on every OS (`mlx-audio` + `mlx-whisper` on Apple Silicon; official `qwen-tts` on Linux/Windows CUDA or CPU + `faster-whisper`, with `--engine edge-tts` optional for tiny containers) and bundles `Plus Jakarta Sans` + `JetBrains Mono` via `@remotion/google-fonts` so headless Linux containers never render blank boxes.
@@ -54,7 +55,7 @@ flowchart LR
 | **04** | [`04_VoiceAndTiming/`](04_VoiceAndTiming/STEP.md) | Synthesizes `-14 LUFS` narration and aligns 60fps word & lip-sync frames | `verify_timing.py` (`<= 170s`) |
 | **05** | [`05_BuildScenes/`](05_BuildScenes/STEP.md) | Parallel builders craft `Scene00.tsx..SceneNN.tsx` + render keyframe PNGs | Per-Scene Visual Critic + `tsc` |
 | **06** | [`06_VisualQA/`](06_VisualQA/STEP.md) | Renders full-episode start/mid/end stills across all scene cuts | Full-Episode Continuity Critic |
-| **07** | [`07_RenderFinal/`](07_RenderFinal/STEP.md) | Encodes H.264/AAC MP4 with sidechain-ducked BGM + Popcat outro | `ffprobe` + `<= 170s` hard cap |
+| **07** | [`07_RenderFinal/`](07_RenderFinal/STEP.md) | Encodes H.264/AAC MP4 with sidechain-ducked BGM (seamless loop or optional outro) | `ffprobe` + `<= 170s` hard cap |
 | **08** | [`08_UploadToYouTube/`](08_UploadToYouTube/STEP.md) | Builds pure-ASCII `08_youtube_upload.json` for manual YouTube upload | Schema check + Export TUI |
 
 </details>

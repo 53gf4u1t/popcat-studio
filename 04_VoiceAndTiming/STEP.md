@@ -32,7 +32,7 @@ uv run python synthesize_voiceover.py \
 
 - Individual beat WAVs are cached in `Results/<video_id>/beats_audio/beat_XX_<id>.wav`.
 - Re-running the command reuses cached beat WAVs unless `--only-beats` or `--force` is passed.
-- Optional flags: `--engine auto|qwen3-mlx|qwen3-torch|edge-tts`, `--model ...`, `--voice ryan`, `--instruct "..."`, `--force` (to regenerate all beats). On Apple Silicon, `auto` uses `mlx-audio` (`mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit`) + `mlx-whisper`; on Linux/Windows (CUDA or CPU), `auto` uses the official PyPI `qwen-tts` package (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`, identical `ryan` voice) + `faster-whisper`, falling back to `edge-tts` only if neither Qwen3 backend is installed.
+- Optional flags: `--engine auto|qwen3-mlx|qwen3-torch|edge-tts`, `--model ...`, `--voice ryan`, `--instruct "..."`, `--seamless-loop` / `--no-seamless-loop` (auto-enabled whenever `03_storyboard.json` includes `seamlessLoop: true` or `loopBridge`, trimming lead-in to `0.04s` and final tail to `0.06s` = `~0.10s` wrap seam and suppressing the Beat-0 click so the last spoken word flows straight into Beat 0's first word), `--force` (to regenerate all beats). On Apple Silicon, `auto` uses `mlx-audio` (`mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit`) + `mlx-whisper`; on Linux/Windows (CUDA or CPU), `auto` uses the official PyPI `qwen-tts` package (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`, identical `ryan` voice) + `faster-whisper`, falling back to `edge-tts` only if neither Qwen3 backend is installed.
 
 ---
 
@@ -46,7 +46,7 @@ uv run python verify_timing.py \
 ```
 
 What `verify_timing.py` checks:
-1. **Strict YouTube Shorts Duration Ceiling (`<= 170.0s` / `2m 50s`)**: Fails (`STATUS: FAIL`) if `voiceover.wav` or `04_timing.json` exceeds `170.0 seconds` (`2 minutes 50 seconds`), guaranteeing a 10-second safety buffer under YouTube Shorts' 3-minute (`180s`) limit.
+1. **Strict YouTube Shorts Duration Ceiling (`<= 170.0s` / `2m 50s`) & Loop Seam Padding**: Fails (`STATUS: FAIL`) if `voiceover.wav` or `04_timing.json` exceeds `170.0 seconds` (`167.5s` when reserving an optional `2.5s` outro), and when `seamlessLoop: true` verifies wrap-around silence stays `<= 0.25s` so the loop seam has zero dead air.
 2. **Master WAV Integrity**: Verifies `voiceover.wav` duration matches `04_timing.json` (`totalDurationSec`), sample rate is `48000 Hz`, and RMS loudness is non-silent.
 3. **Whisper Alignment Recall (`alignmentScore`)**: Flags any beat where `mlx-whisper` heard fewer than `72%` of the expected display tokens or where speech pacing (`wordsPerSec`) falls outside `1.2 .. 4.9 wps` (catching neural TTS hallucinations, cutoffs, or trailing silence).
 4. **Monotonic Anti-Flicker Caption Windows**: Verifies every word and phrase has `startFrame < endFrame` with zero overlaps.

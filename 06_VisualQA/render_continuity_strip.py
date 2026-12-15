@@ -174,13 +174,28 @@ registerRoot(RemotionRoot);
                 {
                     "fromSceneIndex": i,
                     "toSceneIndex": i + 1,
+                    "isLoopTransition": False,
                     "fromEndPng": curr_s["frames"]["end"]["path"],
                     "toStartPng": next_s["frames"]["start"]["path"],
+                }
+            )
+        if len(scene_Entries) >= 2:
+            last_s = scene_Entries[-1]
+            first_s = scene_Entries[0]
+            transitions.append(
+                {
+                    "fromSceneIndex": len(scene_Entries) - 1,
+                    "toSceneIndex": 0,
+                    "isLoopTransition": True,
+                    "fromEndPng": last_s["frames"]["end"]["path"],
+                    "toStartPng": first_s["frames"]["start"]["path"],
                 }
             )
 
         continuity_manifest = {
             "videoId": manifest.get("videoId", episode_dir.name),
+            "seamlessLoop": bool(manifest.get("seamlessLoop", False)),
+            "loopBridge": manifest.get("loopBridge"),
             "totalScenes": len(scene_Entries),
             "totalFrames": total_frames,
             "scenes": scene_Entries,

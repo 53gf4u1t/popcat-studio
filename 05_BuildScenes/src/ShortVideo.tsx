@@ -64,8 +64,13 @@ export interface ShortVideoProps {
    * Pass `null` or `""` to disable background music.
    */
   bgmFile?: string | null;
-  /** Whether to fire the signature Frame-0 Popcat `"pop!"` sonic hook before narration begins (default true) */
+  /** Whether to fire the signature Frame-0 Popcat `"pop!"` sonic hook before narration begins (defaults to `!seamlessLoop`) */
   enableOpeningPop?: boolean;
+  /**
+   * When true (and `includeOutro` is false), configures BGM and Frame-0 audio for a seamless
+   * end-to-start YouTube Shorts loop (no fade-out dead air at the end and no mid-sentence Frame-0 pop).
+   */
+  seamlessLoop?: boolean;
   renderBeat: (props: BeatSceneRenderProps) => React.ReactNode;
   /** Whether to append the templated Like & Subscribe outro after the final story beat */
   includeOutro?: boolean;
@@ -79,13 +84,15 @@ export interface ShortVideoProps {
  *   word gaps stay bridged with zero distracting mid-sentence pumping.
  * - Active narration ducking (`0.11` = -37.5 dBFS RMS -> +24 dB Voiceover-to-BGM dominance).
  * - Inter-line pause warmth (`0.175` = -33.4 dBFS RMS -> eliminates dead air between beats).
- * - Celebratory outro lift (`0.24` = -30.7 dBFS RMS) supporting Bob's 4 Popcat mouth-pops,
- *   followed by a smooth `36f` (0.60s) fade-out at the end of the composition.
+ * - In standard outro mode: celebratory outro lift (`0.24`) + smooth `36f` (0.60s) fade-out.
+ * - In `seamlessLoop` mode: continuous wrap-around energy at `0` and `totalFrames-1` (no fade-out dip)
+ *   so the final sentence loops invisibly back into Beat 0.
  */
 function buildBgmVolumeCurve(
   beats: BeatTimingData[] | undefined,
   storyEndFrame: number,
-  totalFrames: number
+  totalFrames: number,
+  seamlessLoop: boolean = false
 ): Float32Array {
   const n = Math.max(1, totalFrames);
   const rawSpeech = new Float32Array(n);
@@ -168,17 +175,28 @@ function buildBgmVolumeCurve(
       vol = PAUSE_FILL_VOL + smoothU * (OUTRO_VOL - PAUSE_FILL_VOL);
     }
 
-    // Gentle 0.20s fade-in from 40% -> 100% so Frame-0 Popcat pop cuts through cleanly with zero click
-    if (f < FADE_IN_FRAMES) {
-      const uIn = f / FADE_IN_FRAMES;
-      vol *= 0.4 + 0.6 * uIn;
-    }
+    if (seamlessLoop) {
+      // Seamless loop: preserve continuous BGM energy across the wrap seam (n-1 -> 0) with only a 2f micro click-guard
+      if (f < 2) {
+        vol *= 0.85 + 0.15 * (f / 2);
+      }
+      const remaining = n - 1 - f;
+      if (remaining < 2) {
+        vol *= 0.85 + 0.15 * (remaining / 2);
+      }
+    } else {
+      // Gentle 0.20s fade-in from 40% -> 100% so Frame-0 Popcat pop cuts through cleanly with zero click
+      if (f < FADE_IN_FRAMES) {
+        const uIn = f / FADE_IN_FRAMES;
+        vol *= 0.4 + 0.6 * uIn;
+      }
 
-    // Smooth 0.60s cosine-like fade-out at the end of the video
-    const remaining = n - 1 - f;
-    if (remaining < FADE_OUT_FRAMES) {
-      const uOut = Math.max(0, remaining / FADE_OUT_FRAMES);
-      vol *= uOut * uOut * (3 - 2 * uOut);
+      // Smooth 0.60s cosine-like fade-out at the end of the video
+      const remaining = n - 1 - f;
+      if (remaining < FADE_OUT_FRAMES) {
+        const uOut = Math.max(0, remaining / FADE_OUT_FRAMES);
+        vol *= uOut * uOut * (3 - 2 * uOut);
+      }
     }
 
     curve[f] = vol;
@@ -191,12 +209,16 @@ export const ShortVideo: React.FC<ShortVideoProps> = ({
   beats,
   audioFile = "voiceover.wav",
   bgmFile = "bgm/playful_mischief.wav",
-  enableOpeningPop = true,
+  enableOpeningPop,
+  seamlessLoop = false,
   renderBeat,
   includeOutro = false,
   outroDurationFrames = 150,
 }) => {
   const frame = useCurrentFrame();
+  const activeSeamlessLoop = Boolean(seamlessLoop && !includeOutro);
+  const resolvedOpeningPop =
+    enableOpeningPop !== undefined ? enableOpeningPop : !activeSeamlessLoop;
 
   const storyEndFrame =
     beats && beats.length > 0 ? Math.max(...beats.map((b) => b.endFrame)) : 0;
@@ -204,8 +226,14 @@ export const ShortVideo: React.FC<ShortVideoProps> = ({
     storyEndFrame + (includeOutro ? Math.max(0, outroDurationFrames) : 0);
 
   const bgmVolumeCurve = useMemo(
-    () => buildBgmVolumeCurve(beats, storyEndFrame, totalCompositionFrames),
-    [beats, storyEndFrame, totalCompositionFrames]
+    () =>
+      buildBgmVolumeCurve(
+        beats,
+        storyEndFrame,
+        totalCompositionFrames,
+        activeSeamlessLoop
+      ),
+    [beats, storyEndFrame, totalCompositionFrames, activeSeamlessLoop]
   );
 
   if (!beats || beats.length === 0) {
@@ -300,7 +328,7 @@ export const ShortVideo: React.FC<ShortVideoProps> = ({
         </Sequence>
       )}
 
-      {enableOpeningPop && <SfxCue sound="popcat" frame={0} volume={0.34} />}
+      {resolvedOpeningPop && <SfxCue sound="popcat" frame={0} volume={0.34} />}
 
       {audioFile && (
         <Sequence from={0} durationInFrames={storyEndFrame} layout="none">

@@ -26,8 +26,9 @@ Do **not** judge based on narrow topic boxes—science, physics, biology, psycho
 - **Zero "Audio-Description" Padding**: Reject any outline or hook that wastes words describing physical stage blocking that the animation already shows (*"Bob walks into the store, looks at the cashier, and says..."*).
 - **Room for Bob + Visuals Without Bloat**: Does Bob's middle section (`~40–55s`) drive the story through **thoughts, emotional turns (smugness, greed, panic, realization), and 1–2 crisp visual/diagram pop-ins**—without dragging the episode into a repetitive 2-minute+ stall?
 
-### 4. Unspoiled Real-World Kicker (Zero Story Repetition!) (20 pts)
+### 4. Unspoiled Real-World Kicker & Seamless Loop Potential (Zero Story Repetition!) (20 pts)
 - When the ending snaps back to reality, does it land a **fresh real-world twist, consequence, or crazy scale** held back from the opening—rather than retelling the opening setup a second time?
+- Does the closing twist naturally support a **seamless end-to-start sentence loop** back into `coldOpenHook` (no clunky sign-off or dead-end summary) to boost APV past 100%?
 - Is the underlying real-world mechanism factually true (not an urban legend)?
 
 ---
@@ -48,6 +49,6 @@ Do **not** judge based on narrow topic boxes—science, physics, biology, psycho
      - `coreMechanism`: The real mechanism being explained (`string`)
      - `coldOpenHook`: The locked opening hook (`string`, `12–20` words)
      - `cast`: Array of Popcat character names starting with `"Bob"` (e.g. `["Bob", "David"]`)
-     - `roughVideoOutline`: Object with **EXACT 3 keys** `{ "realWorldOpening": string, "bobsWorldAndVisualBreakdown": string, "unspoiledRealWorldKicker": string }`
+     - `roughVideoOutline`: Object with required keys `{ "realWorldOpening": string, "bobsWorldAndVisualBreakdown": string, "unspoiledRealWorldKicker": string }` plus optional `"loopBridgeIdea": string` showing how the closing clause loops seamlessly back into `coldOpenHook`
      - `whyItWins`: 2 sentences on why this option beat the other 4 (`string`)
      - `runnerUpSummary`: Array of `4` strings summarizing `#2`–`#5` ranked titles and scores

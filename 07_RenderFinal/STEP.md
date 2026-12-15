@@ -17,9 +17,12 @@ python3 <skill_dir>/07_RenderFinal/render_final.py \
 
 What `render_final.py` does automatically:
 1. **Checks Step 06 Approval**: Verifies `Results/<video_id>/06_continuity_review.json` has `"verdict": "APPROVED"`.
-2. **Mounts & Typechecks Episode (With Channel BGM + Popcat Outro)**: Runs `05_BuildScenes/assemble_episode.py --include-outro --outro-frames 150` to ensure all scenes, `voiceover.wav`, the episode's `bgmMood` backing track (`playful_mischief` / `curious_wonder` / `tense_unraveling`, dynamically voice-sidechain-ducked `+24 dB` below speech), the Frame-0 Popcat `"pop!"` sonic hook, and the templated `2.5s` (`150 frames` @ `60fps`) `<LikeSubscribeOutro />` card (with celebratory BGM swell, 4 Popcat `"pop!"` mouth-pops + click/chime foley, and smooth `0.6s` fade-out) are mounted, and verifies `tsc --noEmit`.
+2. **Mounts & Typechecks Episode (Seamless Loop or Optional Outro)**:
+   - When `04_timing.json` has `"seamlessLoop": true` (default for new episodes), runs `05_BuildScenes/assemble_episode.py --seamless-loop` with **zero outro card (`outro_frames = 0`)**, continuous wrap-around BGM (voice-sidechain-ducked `+24 dB` below speech, no fade-out dead air), and suppressed Frame-0 `"pop!"` so the final spoken clause loops invisibly back into `Beat 0` (`>100%` APV).
+   - For legacy episodes (or when `--outro-sec 2.5` is explicitly passed), runs `assemble_episode.py --include-outro --outro-frames 150` to append the templated `2.5s` `<LikeSubscribeOutro />` card with celebratory BGM swell, 4 Popcat `"pop!"` mouth-pops, and smooth `0.6s` fade-out.
+   - Verifies `tsc --noEmit`.
 3. **Renders Master MP4 (`final_video.mp4`)**:
-   - Codec: H.264 (`--crf=18`, `yuv420p`) + AAC audio (`192k`, `48kHz`) at `1080×1920` @ `60fps`, ending with the `2.5s` Like & Subscribe outro card.
+   - Codec: H.264 (`--crf=18`, `yuv420p`) + AAC audio (`192k`, `48kHz`) at `1080×1920` @ `60fps` (seamless loop by default when `seamlessLoop: true`, or with optional `--outro-sec 2.5` outro card).
 4. **Extracts Thumbnail (`thumbnail.png`)**:
    - Renders the peak hook frame (or custom `--thumbnail-frame <N>`) to `Results/<video_id>/thumbnail.png`.
 5. **Verifies Master Output & Strict `< 2m 50s` (`170.0s`) Shorts Limit via `ffprobe` (By Code)**:

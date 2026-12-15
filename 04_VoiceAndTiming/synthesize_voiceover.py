@@ -688,6 +688,12 @@ def main():
         help="Force re-synthesizing all beats even if cached WAV files exist.",
     )
     parser.add_argument("--fps", type=int, default=60)
+    parser.add_argument(
+        "--seamless-loop",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Trim lead-in/tail-out silence (~0.10s total wrap seam) and suppress the Beat-0 click for seamless end-to-start Shorts looping (auto-enabled when 03_storyboard.json includes seamlessLoop=true or loopBridge).",
+    )
     args = parser.parse_args()
 
     storyboard_path = Path(args.storyboard).resolve()
@@ -713,11 +719,19 @@ def main():
     beats = script_data["beats"]
     force_beats = parse_only_beats(args.only_beats)
 
+    if args.seamless_loop is not None:
+        seamless_loop = bool(args.seamless_loop)
+    elif "seamlessLoop" in script_data:
+        seamless_loop = bool(script_data["seamlessLoop"])
+    else:
+        seamless_loop = bool(script_data.get("loopBridge"))
+
     sr = DEFAULT_SAMPLE_RATE
     fps = args.fps
-    lead_in_sec = 0.15
+    lead_in_sec = 0.04 if seamless_loop else 0.15
     breath_gap_sec = 0.12
-    tail_out_sec = 0.35
+    loop_tail_sec = 0.06
+    tail_out_sec = 0.0 if seamless_loop else 0.35
 
     segments_audio = [np.zeros(int(lead_in_sec * sr), dtype=np.float32)]
     cursor_sec = lead_in_sec
@@ -785,10 +799,11 @@ def main():
         dur_sec = float(len(audio_np) / sr)
         start_sec = cursor_sec
         end_sec = start_sec + dur_sec
-        beat_total_sec = dur_sec + breath_gap_sec
+        post_gap_sec = loop_tail_sec if (seamless_loop and i == len(beats) - 1) else breath_gap_sec
+        beat_total_sec = dur_sec + post_gap_sec
 
         beat_start_frame = int(round(start_sec * fps))
-        beat_end_frame = int(round((end_sec + breath_gap_sec) * fps))
+        beat_end_frame = int(round((end_sec + post_gap_sec) * fps))
         total_beat_frames = max(1, beat_end_frame - beat_start_frame)
         samples_per_frame = max(1, int(sr / fps))
 
@@ -822,7 +837,7 @@ def main():
             "alignmentScore": alignment_score,
             "displayText": " ".join(" ".join(p) for p in beat["phrases"]),
             "startSec": round(start_sec, 3),
-            "endSec": round(end_sec + breath_gap_sec, 3),
+            "endSec": round(end_sec + post_gap_sec, 3),
             "durationSec": round(beat_total_sec, 3),
             "startFrame": beat_start_frame,
             "endFrame": beat_end_frame,
@@ -851,12 +866,14 @@ def main():
 
         beat_metadata.append(beat_entry)
         segments_audio.append(audio_np)
-        segments_audio.append(np.zeros(int(breath_gap_sec * sr), dtype=np.float32))
-        cursor_sec = end_sec + breath_gap_sec
+        segments_audio.append(np.zeros(int(post_gap_sec * sr), dtype=np.float32))
+        cursor_sec = end_sec + post_gap_sec
 
-    segments_audio.append(np.zeros(int(tail_out_sec * sr), dtype=np.float32))
+    if tail_out_sec > 0:
+        segments_audio.append(np.zeros(int(tail_out_sec * sr), dtype=np.float32))
     full_voice = np.concatenate(segments_audio)
-    sfx_track = synth_sfx(sr, len(full_voice), [b["startSec"] for b in beat_metadata])
+    tick_starts = [b["startSec"] for b in (beat_metadata[1:] if seamless_loop else beat_metadata)]
+    sfx_track = synth_sfx(sr, len(full_voice), tick_starts)
     mixed = np.clip(full_voice + sfx_track, -0.98, 0.98)
 
     raw_master = out_dir / "voiceover_raw.wav"
@@ -892,15 +909,23 @@ def main():
         "height": 1920,
         "totalDurationSec": total_duration_sec,
         "totalFrames": total_frames,
+        "seamlessLoop": seamless_loop,
+        "loopPaddingSec": {
+            "leadInSec": lead_in_sec,
+            "tailOutSec": loop_tail_sec if seamless_loop else round(breath_gap_sec + tail_out_sec, 3),
+        },
         "cast": script_data.get("cast", []),
         "beats": beat_metadata,
     }
+    if script_data.get("loopBridge"):
+        manifest["loopBridge"] = script_data["loopBridge"]
 
     timing_path = out_dir / "04_timing.json"
     timing_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    loop_label = "seamless-loop" if seamless_loop else "standard"
     print(
         f"COMPLETE: {len(beats)} beats, totalDurationSec={total_duration_sec}s "
-        f"({total_frames} frames @ {fps}fps) -> {timing_path.name}"
+        f"({total_frames} frames @ {fps}fps, mode={loop_label}) -> {timing_path.name}"
     )
 
 

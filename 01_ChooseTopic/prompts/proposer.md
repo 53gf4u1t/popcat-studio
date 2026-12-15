@@ -43,8 +43,9 @@ Avoid dry Wikipedia lectures AND avoid stiff, copy-pasted AI templates. Understa
   - Viewers can already *see* Bob on screen—never waste spoken words on physical stage directions (*"Bob walks over to the counter, looks at David, and says..."*).
   - Give Bob's section real storytelling room (`4–5` tight beats + `1–2` focused visual/diagram pop-ins) driven by **internal scheming/calculations, emotional turns (smugness, greed, rivalry, sudden panic), and crisp cause-and-effect (`But / Therefore / So`)**—with zero real-world name clutter (`never` say `"Bob aka Real Person"`!).
 
-### 3. Snap Back for an Unspoiled Real-World Kicker (`~10–15 seconds` — Zero Repetition!)
+### 3. Snap Back for an Unspoiled Real-World Kicker + Seamless Loop Bridge (`~10–15 seconds` — Zero Repetition, APV > 100%!)
 - Once Bob's story makes the hidden mechanism crystal clear, connect back to reality—**NOT** to repeat what you already said at `0:00`, but to drop the **fresh real-world twist, ironic aftermath, or mind-blowing scale** you held back!
+- **Seamless Looping Structure**: End the final line on a natural **grammatical bridge** that flows directly back into the opening sentence of `Beat 0` (e.g., `"...which is why the next time your video call freezes mid-burrito, just remember—"` $\rightarrow$ `"your microwave packs 1,000 watts behind a door full of holes..."`). Never end on a dead-stop farewell or `"Like and subscribe!"` sign-off so viewers seamlessly loop past 100% Average Percentage Viewed!
 
 ---
 
@@ -70,3 +71,4 @@ For **each of the 5 options**, provide:
      - **Real-World Opening**: The absurd real-world fact/phenomenon + natural disbelief question that sets the stakes right away.
      - **Bob's World & Visual Breakdown (`~40–55s`)**: How we bridge organically into **Bob** (and David/Kevin/Alice when helpful) acting out the simple everyday scenario + **1–2 crisp visual/diagram moments** that make *how/why* it works click effortlessly.
      - **Unspoiled Real-World Kicker**: The fresh real-world consequence, twist, or scale held back for the ending (never repeating the opening!).
+     - **Loop Bridge Idea (`loopBridgeIdea`)**: One-line draft showing how the final spoken clause flows grammatically back into `coldOpenHook`'s opening words for a seamless end-to-start loop.

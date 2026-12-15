@@ -29,10 +29,14 @@ Your job in **Step 06** is to inspect the **entire assembled episode across scen
   - Are there any lingering/stuck elements, broken headers, or caption overlaps at the cut?
   - If Scene $k$ and Scene $k+1$ are a continuous two-part action, do the character positions flow naturally across the cut?
   - **Final Anti-Dashboard Gate**: If any scene slipped through Step 05 with both an upper dashboard card AND a bottom ledger/table card stacked on screen at the same time (`> 10` text labels competing for attention), flag it in `crossSceneIssues` so the redundant secondary table/card is removed!
+- **Seamless Loop Seam Audit (`Scene NN end -> Scene 00 start`, `isLoopTransition: true`)**:
+  - Compare the final scene's `fromEndPng` directly against `Scene 00`'s `toStartPng` in `boundaryTransitions`!
+  - Verify the final scene never fades to black, never displays a `"THE END"` / `"SUBSCRIBE"` closing wall, and hands off crisp visual energy straight back into `Scene 00` Frame 0.
+  - When `seamlessLoop: true`, verify `loopBridge` in `continuity_manifest.json` / `04_timing.json` reads seamlessly from the final beat's closing words back into Beat 0's opening words, AND verify the final scene triggers **zero `<SfxCue>` in its final 10 frames** that would collide with `Scene 00` Frame `0..5` on loop-back!
 
 ### D. Audio & `@remotion/sfx` Pacing Across Cuts
 - Check `<SfxCue>` calls across `Scene00.tsx .. SceneNN.tsx`:
-  - Ensure no scene triggers an `<SfxCue>` in its final 10 frames while the next scene also triggers an `<SfxCue>` on frame `0..5` (which would cause two sound effects to collide on the cut).
+  - Ensure no scene triggers an `<SfxCue>` in its final 10 frames while the next scene (or `Scene00.tsx` on loop-back!) also triggers an `<SfxCue>` on frame `0..5` (which would cause two sound effects to collide on the cut or loop seam).
   - Ensure overall SFX usage across the video feels crisp and intentional, never noisy or repetitive.
 
 ---

@@ -32,7 +32,7 @@ Use the nuances you discovered in Phase 1 to build a tight, bingeable **`~60–8
      - Smoothly step into **Bob's** simple everyday scenario (**Bob** + **David, Kevin, Max, Alice** when helpful) to unpack *how/why* that absurd mechanism works.
      - **STRICT ANTI-TEMPLATE RULE**: NEVER use canned, recurring transition slogans (do NOT write robotic stock lines like `"Let's test it on Bob"`, `"Watch Bob try it"`, or `"Let's see what Bob has to say"`). Make the bridge conversational, fresh, and specific to *this* story.
      - **NO Dual-Naming Clutter**: Keep Bob's world 100% pure (`Bob, David, Kevin`) with toy-sized numbers (`$1`, `$10`, `5 cars`)—never write `"Bob, aka Real Person"`.
-   - **Part 3 — Fresh Real-World Kicker (`~10–15s`, `1` scene)**: Snap back to reality to drop the **unspoiled real-world twist/aftermath**—zero repetition of Scene 0!
+   - **Part 3 — Fresh Real-World Kicker & Seamless Loop Bridge (`~10–15s`, `1` scene)**: Snap back to reality to drop the **unspoiled real-world twist/aftermath**—zero repetition of Scene 0—and end the final spoken line on an **open grammatical bridge** (ending with a comma `,` or em-dash `—`, NEVER a dead-stop farewell or verbal `"like and subscribe"`) that connects seamlessly straight back into Scene 0's very first word! Read `finalSceneClosingClause + " " + scene0OpeningClause` aloud: it MUST sound like one effortless, natural sentence so viewers loop past 100% APV without noticing the cut.
 2. **Punchy, Thought- & Emotion-Driven Storytelling (Visuals Show Action; Words Carry Mind, Emotion, & Info)**:
    - **Do NOT waste words describing what the animation already shows!** The viewer can *see* Bob standing at a register, holding a prop, or facing David. Never write audiobook-style stage descriptions in `draftSpokenText` like *"Bob walks up to the counter, pulls out a flyer, looks at David, and says..."*
    - Instead, make every sentence in `draftSpokenText` punchy, concise, and straight to the point by focusing on the **three things only voiceover can deliver**:
@@ -94,7 +94,12 @@ Write your complete JSON object directly to `Results/<video_id>/02_research_and_
       "stageFlow": "Giant Center-Stage Hero Bob (>= 420px) + ONE Top Hook Scoreboard (y = 140..390) from Frame 0.",
       "visualConcept": "Concrete single-visual description (or null if pure character stage)."
     }
-  ]
+  ],
+  "loopBridge": {
+    "closingLine": "Exact trailing clause of the final scene's draftSpokenText (ending on comma or em-dash, e.g., 'which is why every time your call freezes,')",
+    "openingLine": "Exact opening clause of Scene 0's draftSpokenText (e.g., 'your microwave is blasting 1,000 watts behind a door full of holes.')",
+    "combinedSentence": "closingLine + ' ' + openingLine verified as one seamless, natural sentence."
+  }
 }
 ```
 

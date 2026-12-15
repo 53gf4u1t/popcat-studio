@@ -109,8 +109,14 @@ def main():
     parser.add_argument(
         "--outro-sec",
         type=float,
-        default=DEFAULT_OUTRO_SEC,
-        help="Duration in seconds for the automatic Like & Subscribe outro appended by Step 07 (default 2.5s = 150 frames).",
+        default=None,
+        help="Optional duration in seconds for the Like & Subscribe outro card (defaults to 0.0s in seamless-loop mode, or 2.5s for legacy non-loop episodes).",
+    )
+    parser.add_argument(
+        "--seamless-loop",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Render as a seamless end-to-start loop with no outro card (auto-enabled when 04_timing.json sets seamlessLoop=true unless --outro-sec > 0).",
     )
     parser.add_argument(
         "--bgm-mood",
@@ -148,12 +154,29 @@ def main():
     fps = int(manifest.get("fps", 60))
     story_dur = float(manifest.get("totalDurationSec", 0.0))
     story_frames = int(manifest.get("totalFrames", 60))
-    outro_frames = max(0, int(round(float(args.outro_sec) * fps)))
+    manifest_loop = bool(manifest.get("seamlessLoop", False))
+
+    if args.outro_sec is not None:
+        outro_sec = max(0.0, float(args.outro_sec))
+        is_seamless_loop = (outro_sec == 0.0) and (
+            bool(args.seamless_loop) if args.seamless_loop is not None else manifest_loop
+        )
+    elif args.seamless_loop is True:
+        outro_sec = 0.0
+        is_seamless_loop = True
+    elif args.seamless_loop is False:
+        outro_sec = DEFAULT_OUTRO_SEC
+        is_seamless_loop = False
+    else:
+        is_seamless_loop = manifest_loop
+        outro_sec = 0.0 if is_seamless_loop else DEFAULT_OUTRO_SEC
+
+    outro_frames = max(0, int(round(outro_sec * fps)))
     outro_dur = round(outro_frames / fps, 3)
     expected_dur = round(story_dur + outro_dur, 3)
     total_frames = story_frames + outro_frames
 
-    # Assemble & typecheck episode into 05_BuildScenes/src/active_episode/ with the silent Like & Subscribe outro
+    # Assemble & typecheck episode into 05_BuildScenes/src/active_episode/
     assemble_script = BUILD_SCENES_DIR / "assemble_episode.py"
     asm_cmd = [
         sys.executable,
@@ -163,6 +186,10 @@ def main():
     ]
     if outro_frames > 0:
         asm_cmd.extend(["--include-outro", "--outro-frames", str(outro_frames)])
+    elif is_seamless_loop:
+        asm_cmd.append("--seamless-loop")
+    else:
+        asm_cmd.append("--no-seamless-loop")
     if args.bgm_mood:
         asm_cmd.extend(["--bgm-mood", str(args.bgm_mood)])
     res_asm = subprocess.run(
@@ -330,6 +357,7 @@ def main():
             "status": "FAIL" if errors else "PASS",
             "videoId": manifest.get("videoId", episode_dir.name),
             "title": manifest.get("title", ""),
+            "seamlessLoop": is_seamless_loop,
             "mp4Path": str(final_mp4),
             "thumbnailPath": str(thumbnail_png),
             "thumbnailFrame": thumb_frame,
